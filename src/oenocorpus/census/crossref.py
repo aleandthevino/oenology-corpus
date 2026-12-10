@@ -41,9 +41,12 @@ def count_journal(
         params["filter"] = f"from-issued-date:{from_year}"
     counts: Counter[str] = Counter()
     total = 0
+    expected: int | None = None
     while True:
         data = get_json(client, f"{API}/journals/{issn}/works", params, sleep=sleep, clock=clock)
         message = data.get("message") or {}
+        if expected is None:
+            expected = message.get("total-results")
         items = message.get("items") or []
         if not items:
             break
@@ -54,6 +57,9 @@ def count_journal(
         if not cursor:
             break
         params = {**params, "cursor": cursor}
+
+    if total != expected:
+        raise CensusError(f"ISSN {issn}: collected {total} records, server declares {expected}")
 
     query = f"issn:{issn}" + (f" from-issued-date:{from_year}" if from_year else "")
     return SourceCount(

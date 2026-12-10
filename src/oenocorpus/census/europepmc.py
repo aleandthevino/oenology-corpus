@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 import httpx
 
-from oenocorpus.census.http import SourceCount, get_json, get_text, today_iso
+from oenocorpus.census.http import CensusError, SourceCount, get_json, get_text, today_iso
 from oenocorpus.licenses import normalize_license
 
 API = "https://www.ebi.ac.uk/europepmc/webservices/rest"
@@ -52,8 +52,11 @@ def count_query(
     counts: Counter[str] = Counter()
     pmcids: list[str] = []
     total = 0
+    expected: int | None = None
     while True:
         data = get_json(client, f"{API}/search", params, sleep=sleep, clock=clock)
+        if expected is None:
+            expected = data.get("hitCount")
         records = (data.get("resultList") or {}).get("result") or []
         if not records:
             break
@@ -66,6 +69,9 @@ def count_query(
         if not next_cursor or next_cursor == params["cursorMark"]:
             break
         params = {**params, "cursorMark": next_cursor}
+
+    if total != expected:
+        raise CensusError(f"{source_id}: collected {total} records, server declares {expected}")
 
     words: list[int] = []
     for pmcid in pmcids:

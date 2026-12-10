@@ -25,8 +25,9 @@ def journal(title="OENO One"):
     return httpx.Response(200, json={"message": {"title": title}})
 
 
-def works(items, cursor="next"):
-    return httpx.Response(200, json={"message": {"items": items, "next-cursor": cursor}})
+def works(items, cursor="next", total=0):
+    return httpx.Response(200, json={
+        "message": {"items": items, "next-cursor": cursor, "total-results": total}})
 
 
 def lic(url, version=None):
@@ -46,7 +47,7 @@ def test_crossref_counts_by_license(client):
     respx.get(f"{CR}/journals/2494-1271/works").mock(side_effect=[
         works([{"DOI": "a", "license": [lic(BY)]},
                {"DOI": "b", "license": [lic(BYNC)]},
-               {"DOI": "c"}]),
+               {"DOI": "c"}], total=3),
         works([]),
     ])
     r = crossref.count_journal(client, "2494-1271", "OENO One", retrieved="2026-01-02", **NOSLEEP)
@@ -60,8 +61,8 @@ def test_crossref_counts_by_license(client):
 def test_crossref_follows_cursor_until_empty_page(client):
     respx.get(f"{CR}/journals/1111-1111").mock(return_value=journal("OENO One"))
     route = respx.get(f"{CR}/journals/1111-1111/works").mock(side_effect=[
-        works([{"DOI": "a", "license": [lic(BY)]}], cursor="c2"),
-        works([{"DOI": "b", "license": [lic(BY)]}], cursor="c3"),
+        works([{"DOI": "a", "license": [lic(BY)]}], cursor="c2", total=2),
+        works([{"DOI": "b", "license": [lic(BY)]}], cursor="c3", total=2),
         works([], cursor="c4"),
     ])
     r = crossref.count_journal(client, "1111-1111", "OENO One", **NOSLEEP)
@@ -92,7 +93,7 @@ def test_crossref_title_match_is_case_insensitive_inclusion(client):
 def test_crossref_prefers_vor_license(client):
     respx.get(f"{CR}/journals/1111-1111").mock(return_value=journal())
     respx.get(f"{CR}/journals/1111-1111/works").mock(side_effect=[
-        works([{"DOI": "a", "license": [lic(BYNC, "am"), lic(BY, "vor")]}]),
+        works([{"DOI": "a", "license": [lic(BYNC, "am"), lic(BY, "vor")]}], total=1),
         works([]),
     ])
     r = crossref.count_journal(client, "1111-1111", "OENO One", **NOSLEEP)
@@ -107,9 +108,9 @@ def test_crossref_from_year_filter(client):
     assert route.calls[0].request.url.params["filter"] == "from-issued-date:2020"
 
 
-def ep_page(records, next_cursor="n"):
+def ep_page(records, next_cursor="n", hit_count=None):
     return httpx.Response(200, json={
-        "hitCount": len(records),
+        "hitCount": len(records) if hit_count is None else hit_count,
         "nextCursorMark": next_cursor,
         "resultList": {"result": records},
     })
@@ -123,7 +124,7 @@ def jats(n):
 def test_europepmc_counts_and_samples_words(client):
     respx.get(f"{EP}/search").mock(side_effect=[
         ep_page([{"pmcid": "PMC1", "license": "cc by"},
-                 {"pmcid": "PMC2", "license": "cc by-nc"}], "n1"),
+                 {"pmcid": "PMC2", "license": "cc by-nc"}], "n1", hit_count=2),
         ep_page([], "n2"),
     ])
     respx.get(f"{EP}/PMC1/fullTextXML").mock(return_value=httpx.Response(200, text=jats(100)))
@@ -138,7 +139,7 @@ def test_europepmc_counts_and_samples_words(client):
 @respx.mock
 def test_europepmc_no_fulltext_gives_none(client):
     respx.get(f"{EP}/search").mock(side_effect=[
-        ep_page([{"pmcid": "PMC1", "license": "cc by"}, {"id": "x"}]),
+        ep_page([{"pmcid": "PMC1", "license": "cc by"}, {"id": "x"}], hit_count=2),
         ep_page([]),
     ])
     respx.get(f"{EP}/PMC1/fullTextXML").mock(return_value=httpx.Response(404))
@@ -152,7 +153,7 @@ def test_europepmc_no_fulltext_gives_none(client):
 @respx.mock
 def test_europepmc_sample_limited_to_sample_size(client):
     respx.get(f"{EP}/search").mock(side_effect=[
-        ep_page([{"pmcid": f"PMC{i}", "license": "cc by"} for i in range(5)]),
+        ep_page([{"pmcid": f"PMC{i}", "license": "cc by"} for i in range(5)], hit_count=5),
         ep_page([]),
     ])
     full = respx.get(url__regex=rf"{EP}/PMC\d/fullTextXML").mock(
@@ -160,6 +161,31 @@ def test_europepmc_sample_limited_to_sample_size(client):
     r = europepmc.count_query(client, "epmc", "Europe PMC", "q", sample_size=2, **NOSLEEP)
     assert full.call_count == 2
     assert r.sample_size == 2
+
+
+@respx.mock
+def test_crossref_total_mismatch_raises(client):
+    respx.get(f"{CR}/journals/1111-1111").mock(return_value=journal())
+    respx.get(f"{CR}/journals/1111-1111/works").mock(side_effect=[
+        works([{"DOI": f"d{i}", "license": [lic(BY)]} for i in range(3)], total=5),
+        works([]),
+    ])
+    with pytest.raises(CensusError) as e:
+        crossref.count_journal(client, "1111-1111", "OENO One", **NOSLEEP)
+    assert "1111-1111" in str(e.value)
+    assert "3" in str(e.value) and "5" in str(e.value)
+
+
+@respx.mock
+def test_europepmc_total_mismatch_raises(client):
+    respx.get(f"{EP}/search").mock(side_effect=[
+        ep_page([{"id": str(i), "license": "cc by"} for i in range(3)], hit_count=5),
+        ep_page([]),
+    ])
+    with pytest.raises(CensusError) as e:
+        europepmc.count_query(client, "epmc", "Europe PMC", "q", **NOSLEEP)
+    assert "epmc" in str(e.value)
+    assert "3" in str(e.value) and "5" in str(e.value)
 
 
 @respx.mock
@@ -195,7 +221,7 @@ def test_client_error_is_not_retried(client):
 def test_failure_mid_pagination_raises_not_partial(client):
     respx.get(f"{CR}/journals/1111-1111").mock(return_value=journal())
     respx.get(f"{CR}/journals/1111-1111/works").mock(side_effect=[
-        works([{"DOI": "a", "license": [lic(BY)]}], cursor="c2"),
+        works([{"DOI": "a", "license": [lic(BY)]}], cursor="c2", total=2),
         httpx.Response(500), httpx.Response(500), httpx.Response(500), httpx.Response(500),
     ])
     with pytest.raises(CensusError):

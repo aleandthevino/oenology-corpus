@@ -1,0 +1,8 @@
+[
+  {"source_id": "oeno-one", "label": "OENO One", "via": "crossref", "issn": "2494-1271", "expected_title": "OENO One"},
+  {"source_id": "ives-technical-reviews", "label": "IVES Technical Reviews, vine and wine", "via": "crossref", "issn": "2680-4905", "expected_title": "IVES Technical Reviews, vine and wine"},
+  {"source_id": "bio-web-of-conferences", "label": "BIO Web of Conferences", "via": "crossref", "issn": "2117-4458", "expected_title": "BIO Web of Conferences"},
+  {"source_id": "mdpi-fermentation", "label": "Fermentation (MDPI)", "via": "crossref", "issn": "2311-5637", "expected_title": "Fermentation"},
+  {"source_id": "mdpi-beverages", "label": "Beverages (MDPI)", "via": "crossref", "issn": "2306-5710", "expected_title": "Beverages"},
+  {"source_id": "europepmc-oa-enology", "label": "Europe PMC open access, enology", "via": "europepmc", "query": "(TITLE_ABS:(winemaking OR oenology OR enology OR \"wine fermentation\" OR \"grape must\" OR \"malolactic fermentation\" OR \"wine yeast\" OR \"wine stabilization\" OR \"wine fining\")) AND OPEN_ACCESS:y"}
+]

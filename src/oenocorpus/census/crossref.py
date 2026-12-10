@@ -1,0 +1,68 @@
+"""Count the works of a journal by licence through the Crossref REST API."""
+
+import time
+from collections import Counter
+from collections.abc import Callable
+
+import httpx
+
+from oenocorpus.census.http import CensusError, SourceCount, get_json, today_iso
+from oenocorpus.licenses import normalize_license
+
+API = "https://api.crossref.org"
+ROWS = 1000
+
+
+def _license_of(item: dict) -> str:
+    licenses = item.get("license") or []
+    if not licenses:
+        return "unknown"
+    chosen = next((x for x in licenses if x.get("content-version") == "vor"), licenses[0])
+    return normalize_license(chosen.get("URL"))
+
+
+def count_journal(
+    client: httpx.Client,
+    issn: str,
+    expected_title: str,
+    from_year: int | None = None,
+    *,
+    retrieved: str | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> SourceCount:
+    journal = get_json(client, f"{API}/journals/{issn}", {}, sleep=sleep, clock=clock)
+    found = (journal.get("message") or {}).get("title") or ""
+    if expected_title.lower() not in found.lower():
+        raise CensusError(f"ISSN {issn}: expected title {expected_title!r}, found {found!r}")
+
+    params: dict = {"rows": ROWS, "cursor": "*", "select": "DOI,license,title,issued"}
+    if from_year is not None:
+        params["filter"] = f"from-issued-date:{from_year}"
+    counts: Counter[str] = Counter()
+    total = 0
+    while True:
+        data = get_json(client, f"{API}/journals/{issn}/works", params, sleep=sleep, clock=clock)
+        message = data.get("message") or {}
+        items = message.get("items") or []
+        if not items:
+            break
+        for item in items:
+            counts[_license_of(item)] += 1
+        total += len(items)
+        cursor = message.get("next-cursor")
+        if not cursor:
+            break
+        params = {**params, "cursor": cursor}
+
+    query = f"issn:{issn}" + (f" from-issued-date:{from_year}" if from_year else "")
+    return SourceCount(
+        source_id=issn,
+        label=found,
+        query=query,
+        retrieved=retrieved or today_iso(),
+        total=total,
+        by_license=dict(counts),
+        words_sampled=None,
+        sample_size=0,
+    )

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+raw/
+.env
+.env.*
+!.env.example
+*.pdf
+.pytest_cache/

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Blocca i push diretti su main (main si aggiorna solo con merge dopo revisione) e riesegue la guardia completa.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "${ALLOW_MAIN_PUSH:-0}" != "1" ]; then
+    echo "GUARD: push su main bloccato. main si aggiorna solo dopo la revisione."
+    exit 1
+  fi
+done
+exec scripts/guard.sh

@@ -1,0 +1,174 @@
+"""Gate for the registry, corpus and facts: `python -m oenocorpus.validate [root]`.
+
+Every check returns readable errors of the form `path:line [record id] message`.
+"""
+
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+from oenocorpus.licenses import is_admissible
+from oenocorpus.units import UNITS
+
+MAX_BYTES = 50 * 1024 * 1024
+SCHEMAS_DIR = Path(__file__).resolve().parents[2] / "schemas"
+REGISTRY = "sources/registry.jsonl"
+
+_DOI_PREFIX = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", re.IGNORECASE)
+_SPACES = re.compile(r"\s+")
+
+
+def normalize_doi(raw: str) -> str:
+    """Lower-case DOI without surrounding spaces or resolver/`doi:` prefix."""
+    return _DOI_PREFIX.sub("", raw.strip()).strip().lower()
+
+
+def _normalize_text(text: str) -> str:
+    return _SPACES.sub(" ", unicodedata.normalize("NFC", text)).strip()
+
+
+def _schema(name: str) -> Draft202012Validator:
+    path = SCHEMAS_DIR / f"{name}.schema.json"
+    return Draft202012Validator(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _read_jsonl(root: Path, path: Path, errors: list[str]) -> list[tuple[int, object]]:
+    """Return (line number, parsed value) for each non-blank line; report bad lines."""
+    rel = path.relative_to(root).as_posix()
+    records = []
+    text = path.read_text(encoding="utf-8")
+    for number, line in enumerate(text.split("\n"), start=1):
+        if not line.strip():
+            continue
+        try:
+            records.append((number, json.loads(line)))
+        except json.JSONDecodeError as exc:
+            errors.append(f"{rel}:{number} riga JSON non valida: {exc.msg}")
+    return records
+
+
+def _check_schema(validator, rel, number, record_id, record, errors):
+    for err in sorted(validator.iter_errors(record), key=lambda e: list(e.absolute_path)):
+        where = ".".join(str(p) for p in err.absolute_path) or "(record)"
+        errors.append(f"{rel}:{number} [{record_id}] schema, {where}: {err.message[:200]}")
+
+
+def _record_id(record, key):
+    return record.get(key, "?") if isinstance(record, dict) else "?"
+
+
+def validate_repo(root: Path) -> list[str]:
+    """Check registry, corpus and facts under `root`; empty list means all fine."""
+    root = Path(root)
+    errors: list[str] = []
+
+    skipped = set()
+    for sub in ("sources", "corpus", "facts"):
+        base = root / sub
+        for path in sorted(base.rglob("*")) if base.is_dir() else []:
+            if path.is_file() and path.stat().st_size > MAX_BYTES:
+                errors.append(f"{path.relative_to(root).as_posix()} supera 50 MB")
+                skipped.add(path)
+
+    def files(directory, pattern):
+        base = root / directory
+        found = sorted(base.glob(pattern)) if base.is_dir() else []
+        return [p for p in found if p.is_file() and p not in skipped]
+
+    source_check, doc_check, fact_check = _schema("source"), _schema("document"), _schema("fact")
+
+    # Registry.
+    registry: dict[str, dict] = {}
+    seen_doi: dict[str, int] = {}
+    for path in files("sources", "registry.jsonl"):
+        for number, record in _read_jsonl(root, path, errors):
+            sid = _record_id(record, "source_id")
+            _check_schema(source_check, REGISTRY, number, sid, record, errors)
+            if not isinstance(record, dict):
+                continue
+            if isinstance(sid, str):
+                if sid in registry:
+                    errors.append(f"{REGISTRY}:{number} [{sid}] source_id duplicato")
+                registry.setdefault(sid, record)
+            doi = record.get("doi")
+            if isinstance(doi, str) and doi.strip():
+                key = normalize_doi(doi)
+                if key in seen_doi:
+                    errors.append(
+                        f"{REGISTRY}:{number} [{sid}] DOI duplicato {key} (gia' alla riga {seen_doi[key]})"
+                    )
+                else:
+                    seen_doi[key] = number
+            if record.get("in_corpus") is True:
+                lic = record.get("license")
+                if not isinstance(lic, str) or not is_admissible(lic):
+                    errors.append(f"{REGISTRY}:{number} [{sid}] in_corpus vero con licenza non ammessa: {lic}")
+                if not str(record.get("license_evidence") or "").strip():
+                    errors.append(f"{REGISTRY}:{number} [{sid}] in_corpus vero senza license_evidence")
+
+    # Corpus.
+    doc_text: dict[str, str] = {}
+    for path in files("corpus", "**/*.jsonl"):
+        rel = path.relative_to(root).as_posix()
+        for number, record in _read_jsonl(root, path, errors):
+            sid = _record_id(record, "source_id")
+            _check_schema(doc_check, rel, number, sid, record, errors)
+            if not isinstance(record, dict):
+                continue
+            entry = registry.get(sid) if isinstance(sid, str) else None
+            if entry is None:
+                errors.append(f"{rel}:{number} [{sid}] documento assente dal registro")
+            elif entry.get("in_corpus") is not True:
+                errors.append(f"{rel}:{number} [{sid}] documento con in_corpus non vero nel registro")
+            lic = record.get("license")
+            if not isinstance(lic, str) or not is_admissible(lic):
+                errors.append(f"{rel}:{number} [{sid}] licenza del documento non ammessa: {lic}")
+            parts = []
+            for section in record.get("sections") or []:
+                if isinstance(section, dict) and isinstance(section.get("text"), str):
+                    parts.append(section["text"])
+            parts.extend(t for t in record.get("tables") or [] if isinstance(t, str))
+            if isinstance(sid, str):
+                doc_text[sid] = doc_text.get(sid, "") + " " + _normalize_text(" ".join(parts))
+
+    # Facts.
+    for path in files("facts", "*.jsonl"):
+        rel = path.relative_to(root).as_posix()
+        for number, record in _read_jsonl(root, path, errors):
+            fid = _record_id(record, "fact_id")
+            _check_schema(fact_check, rel, number, fid, record, errors)
+            if not isinstance(record, dict):
+                continue
+            sid = record.get("source_id")
+            source = registry.get(sid) if isinstance(sid, str) else None
+            if source is None:
+                errors.append(f"{rel}:{number} [{fid}] source_id inesistente nel registro: {sid}")
+            quantity = record.get("quantity")
+            if isinstance(quantity, dict) and quantity.get("unit") not in UNITS:
+                errors.append(f"{rel}:{number} [{fid}] unita' fuori elenco: {quantity.get('unit')}")
+            quote = record.get("quote")
+            if source is not None and isinstance(quote, str):
+                if source.get("in_corpus") is not True:
+                    errors.append(f"{rel}:{number} [{fid}] quote non ammessa: la fonte {sid} e' solo riferimento")
+                elif sid not in doc_text:
+                    errors.append(f"{rel}:{number} [{fid}] quote non verificabile: manca il documento {sid} nel corpus")
+                elif _normalize_text(quote) not in doc_text[sid]:
+                    errors.append(f"{rel}:{number} [{fid}] quote non trovata nel testo del documento {sid}")
+
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    errors = validate_repo(Path(args[0]) if args else Path("."))
+    for error in errors:
+        print(error)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

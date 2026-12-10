@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Corpus document record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_id", "title", "license", "sections", "tables", "language"],
+  "properties": {
+    "source_id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "license": {
+      "enum": [
+        "CC-BY-4.0", "CC-BY-3.0", "CC-BY-SA-4.0", "CC0-1.0", "public-domain", "eu-reuse",
+        "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0", "CC-BY-NC-ND-4.0", "CC-BY-ND-4.0",
+        "all-rights-reserved", "unknown"
+      ]
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["heading", "text"],
+        "properties": {
+          "heading": {"type": "string"},
+          "text": {"type": "string"}
+        }
+      }
+    },
+    "tables": {"type": "array", "items": {"type": "string"}},
+    "language": {"type": "string", "minLength": 2}
+  }
+}

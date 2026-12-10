@@ -32,7 +32,7 @@ ADMISSIBLE: frozenset[str] = frozenset({
 
 _ZERO = re.compile(r"publicdomain/zero|\bcc[\s-]*0\b")
 _URL = re.compile(r"/licenses/(by(?:-(?:nc|nd|sa))*)/(\d\.\d)")
-_TEXT = re.compile(r"\bcc[\s-]*(by(?:[\s-]*(?:nc|nd|sa))*)(?:[\s-]*(\d\.\d))?")
+_TEXT = re.compile(r"\bcc[\s-]*(by\b(?:[\s-]*(?:nc|nd|sa)\b)*)(?![\s-]*(?:nc|nd|sa))(?:[\s-]*(\d\.\d))?")
 
 
 def normalize_license(raw: str | None) -> str:

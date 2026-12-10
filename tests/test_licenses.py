@@ -1,5 +1,5 @@
 import pytest
-from oenocorpus.licenses import normalize_license, is_admissible, LICENSES
+from oenocorpus.licenses import normalize_license, is_admissible, LICENSES, ADMISSIBLE
 
 @pytest.mark.parametrize("raw,expected", [
     ("http://creativecommons.org/licenses/by/4.0", "CC-BY-4.0"),
@@ -13,6 +13,15 @@ from oenocorpus.licenses import normalize_license, is_admissible, LICENSES
     ("https://www.elsevier.com/tdm/userlicense/1.0/", "unknown"),
     ("", "unknown"),
     (None, "unknown"),
+    ("https://creativecommons.org/licenses/by-sa/4.0/", "CC-BY-SA-4.0"),
+    ("CC BY-SA 4.0", "CC-BY-SA-4.0"),
+    ("https://creativecommons.org/licenses/by-sa/3.0/", "unknown"),
+    ("cc by-nd", "CC-BY-ND-4.0"),
+    ("CC0", "CC0-1.0"),
+    ("cc 0", "CC0-1.0"),
+    ("  CC BY 4.0  \n", "CC-BY-4.0"),
+    ("CC BY sandbox", "unknown"),
+    ("cc by nda", "unknown"),
 ])
 def test_normalize(raw, expected):
     assert normalize_license(raw) == expected
@@ -22,6 +31,9 @@ def test_admissible():
     assert not is_admissible("CC-BY-NC-4.0")
     assert not is_admissible("CC-BY-ND-4.0")
     assert not is_admissible("unknown")
+
+def test_admissible_is_subset_of_licenses():
+    assert ADMISSIBLE <= LICENSES
 
 def test_normalize_always_in_closed_list():
     assert normalize_license("qualunque cosa") in LICENSES

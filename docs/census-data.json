@@ -1,0 +1,81 @@
+[
+  {
+    "source_id": "oeno-one",
+    "label": "OENO One",
+    "query": "issn:2494-1271",
+    "retrieved": "2026-12-10",
+    "total": 1967,
+    "by_license": {
+      "unknown": 1403,
+      "CC-BY-4.0": 564
+    },
+    "words_sampled": null,
+    "sample_size": 0
+  },
+  {
+    "source_id": "ives-technical-reviews",
+    "label": "IVES Technical Reviews, vine and wine",
+    "query": "issn:2680-4905",
+    "retrieved": "2026-12-10",
+    "total": 211,
+    "by_license": {
+      "unknown": 55,
+      "CC-BY-4.0": 156
+    },
+    "words_sampled": null,
+    "sample_size": 0
+  },
+  {
+    "source_id": "bio-web-of-conferences",
+    "label": "BIO Web of Conferences",
+    "query": "issn:2117-4458",
+    "retrieved": "2026-12-10",
+    "total": 16290,
+    "by_license": {
+      "unknown": 597,
+      "CC-BY-4.0": 15693
+    },
+    "words_sampled": null,
+    "sample_size": 0
+  },
+  {
+    "source_id": "mdpi-fermentation",
+    "label": "Fermentation (MDPI)",
+    "query": "issn:2311-5637",
+    "retrieved": "2026-12-10",
+    "total": 4483,
+    "by_license": {
+      "CC-BY-4.0": 4483
+    },
+    "words_sampled": null,
+    "sample_size": 0
+  },
+  {
+    "source_id": "mdpi-beverages",
+    "label": "Beverages (MDPI)",
+    "query": "issn:2306-5710",
+    "retrieved": "2026-12-10",
+    "total": 1099,
+    "by_license": {
+      "CC-BY-3.0": 1,
+      "CC-BY-4.0": 1098
+    },
+    "words_sampled": null,
+    "sample_size": 0
+  },
+  {
+    "source_id": "europepmc-oa-enology",
+    "label": "Europe PMC open access, enology",
+    "query": "(TITLE_ABS:(winemaking OR oenology OR enology OR \"wine fermentation\" OR \"grape must\" OR \"malolactic fermentation\" OR \"wine yeast\" OR \"wine stabilization\" OR \"wine fining\")) AND OPEN_ACCESS:y",
+    "retrieved": "2026-12-10",
+    "total": 1438,
+    "by_license": {
+      "CC-BY-NC-ND-4.0": 101,
+      "CC-BY-4.0": 1282,
+      "CC-BY-NC-4.0": 47,
+      "unknown": 8
+    },
+    "words_sampled": 7812,
+    "sample_size": 30
+  }
+]

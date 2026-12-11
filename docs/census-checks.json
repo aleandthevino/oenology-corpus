@@ -1,0 +1,285 @@
+{
+ "retrieved": "2026-12-10",
+ "licence_spot_check": [
+  {
+   "source": "oeno-one",
+   "id": "10.20870/oeno-one.2025.59.3.9320",
+   "url": "https://doi.org/10.20870/oeno-one.2025.59.3.9320",
+   "year": 2025,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "oeno-one",
+   "id": "10.20870/oeno-one.2023.57.1.7226",
+   "url": "https://doi.org/10.20870/oeno-one.2023.57.1.7226",
+   "year": 2023,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "oeno-one",
+   "id": "10.20870/oeno-one.2023.57.1.5365",
+   "url": "https://doi.org/10.20870/oeno-one.2023.57.1.5365",
+   "year": 2023,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "ives-technical-reviews",
+   "id": "10.20870/ives-tr.2022.7167",
+   "url": "https://doi.org/10.20870/ives-tr.2022.7167",
+   "year": 2022,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "ives-technical-reviews",
+   "id": "10.20870/ives-tr.2024.8369",
+   "url": "https://doi.org/10.20870/ives-tr.2024.8369",
+   "year": 2024,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "ives-technical-reviews",
+   "id": "10.20870/ives-tr.2026.10038",
+   "url": "https://doi.org/10.20870/ives-tr.2026.10038",
+   "year": 2026,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "bio-web-of-conferences",
+   "id": "10.1051/bioconf/20236801030",
+   "url": "https://doi.org/10.1051/bioconf/20236801030",
+   "year": 2023,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": null,
+   "page_read": false
+  },
+  {
+   "source": "bio-web-of-conferences",
+   "id": "10.1051/bioconf/202413001001",
+   "url": "https://doi.org/10.1051/bioconf/202413001001",
+   "year": 2024,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": null,
+   "page_read": false
+  },
+  {
+   "source": "bio-web-of-conferences",
+   "id": "10.1051/bioconf/202515303016",
+   "url": "https://doi.org/10.1051/bioconf/202515303016",
+   "year": 2025,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": null,
+   "page_read": false
+  },
+  {
+   "source": "mdpi-fermentation",
+   "id": "10.3390/fermentation8080374",
+   "url": "https://doi.org/10.3390/fermentation8080374",
+   "year": 2022,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "mdpi-fermentation",
+   "id": "10.3390/fermentation8100558",
+   "url": "https://doi.org/10.3390/fermentation8100558",
+   "year": 2022,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "mdpi-fermentation",
+   "id": "10.3390/fermentation11030111",
+   "url": "https://doi.org/10.3390/fermentation11030111",
+   "year": 2025,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "mdpi-beverages",
+   "id": "10.3390/beverages6030057",
+   "url": "https://doi.org/10.3390/beverages6030057",
+   "year": 2020,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "mdpi-beverages",
+   "id": "10.3390/beverages12070081",
+   "url": "https://doi.org/10.3390/beverages12070081",
+   "year": 2026,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "mdpi-beverages",
+   "id": "10.3390/beverages11030087",
+   "url": "https://doi.org/10.3390/beverages11030087",
+   "year": 2025,
+   "licence_from_api": [
+    "https://creativecommons.org/licenses/by/4.0/"
+   ],
+   "licence_on_page": [
+    "licenses/by/3.0",
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "europepmc",
+   "id": "PMC13762605",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13762605/fullTextXML",
+   "year": "2026",
+   "licence_from_api": [
+    "cc by"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "europepmc",
+   "id": "PMC13208210",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13208210/fullTextXML",
+   "year": "2026",
+   "licence_from_api": [
+    "cc by"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  },
+  {
+   "source": "europepmc",
+   "id": "PMC13515970",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13515970/fullTextXML",
+   "year": "2026",
+   "licence_from_api": [
+    "cc by"
+   ],
+   "licence_on_page": [
+    "licenses/by/4.0"
+   ],
+   "page_read": true
+  }
+ ],
+ "spot_check_selection": "Crossref: /journals/{issn}/works?sample=3&filter=has-license:true (random sample by Crossref). Europe PMC: first 3 results of the query (TITLE_ABS:(winemaking OR \"wine yeast\")) AND OPEN_ACCESS:y AND LICENSE:\"cc by\" (not random).",
+ "spot_check_note": "MDPI pages also contain a link to by/3.0 somewhere on the page; the article licence statement is by/4.0.",
+ "oeno_one_year_split": {
+  "query_no_licence": "https://api.crossref.org/journals/2494-1271/works?rows=0&filter=has-license:false&facet=published:*",
+  "no_licence_total": 1403,
+  "no_licence_min_year": 1967,
+  "no_licence_by_year_2010_2021": {
+   "2010": 23,
+   "2011": 24,
+   "2012": 27,
+   "2013": 29,
+   "2014": 30,
+   "2015": 24,
+   "2016": 23,
+   "2017": 56,
+   "2018": 30,
+   "2019": 54,
+   "2020": 81,
+   "2021": 48
+  },
+  "no_licence_max_year": 2021,
+  "query_with_licence": "https://api.crossref.org/journals/2494-1271/works?rows=0&filter=has-license:true&facet=published:*",
+  "with_licence_total": 564,
+  "with_licence_by_year": {
+   "2020": 1,
+   "2021": 40,
+   "2022": 98,
+   "2023": 101,
+   "2024": 109,
+   "2025": 117,
+   "2026": 98
+  }
+ },
+ "hal_theses": {
+  "query": "https://api.archives-ouvertes.fr/search/?q=text:(oenologie%20OR%20vinification%20OR%20winemaking)&fq=docType_s:THESE&fq=submitType_s:file&rows=0&facet=true&facet.field=licence_s&wt=json",
+  "numFound": 194,
+  "licence_s": {
+   "https://about.hal.science/hal-authorisation-v1/": 188,
+   "https://creativecommons.org/licenses/by-nc-nd/4.0/": 1,
+   "https://creativecommons.org/licenses/by-nc-sa/4.0/": 1,
+   "https://creativecommons.org/licenses/by-nc/4.0/": 1,
+   "https://creativecommons.org/licenses/by-nd/4.0/": 1,
+   "https://creativecommons.org/licenses/by/4.0/": 1,
+   "https://hal.science/licences/copyright/": 1
+  }
+ }
+}

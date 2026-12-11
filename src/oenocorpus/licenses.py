@@ -1,7 +1,8 @@
 """Closed list of licence values and normalisation of raw licence strings.
 
 `all-rights-reserved`, `public-domain` and `eu-reuse` are never inferred from
-a string: they are assigned by hand in the registry.
+a string: they are assigned by hand in the registry. `eu-reuse` is a valid
+value but not admissible until the EUR-Lex notice has been verified.
 """
 
 import re
@@ -27,12 +28,13 @@ ADMISSIBLE: frozenset[str] = frozenset({
     "CC-BY-SA-4.0",
     "CC0-1.0",
     "public-domain",
-    "eu-reuse",
 })
 
 _ZERO = re.compile(r"publicdomain/zero|\bcc[\s-]*0\b")
 _URL = re.compile(r"/licenses/(by(?:-(?:nc|nd|sa))*)/(\d\.\d)")
 _TEXT = re.compile(r"\bcc[\s-]*(by\b(?:[\s-]*(?:nc|nd|sa)\b)*)(?![\s-]*(?:nc|nd|sa))(?:[\s-]*(\d\.\d))?")
+# NC, ND or SA wording that the parsed elements did not capture, with any separator
+_RESTRICTION = re.compile(r"\bn[cd]\b|\bsa\b|non.?commercial|no.?deriv|share.?alike")
 
 
 def normalize_license(raw: str | None) -> str:
@@ -54,6 +56,8 @@ def normalize_license(raw: str | None) -> str:
         if not match:
             return "unknown"
         elements, version = match.group(1), match.group(2) or "4.0"
+        if _RESTRICTION.search(text[:match.start()] + " " + text[match.end():]):
+            return "unknown"
     elements = re.sub(r"[\s-]+", "-", elements).upper()
     candidate = f"CC-{elements}-{version}"
     return candidate if candidate in LICENSES else "unknown"

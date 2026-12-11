@@ -80,6 +80,11 @@ def test_in_corpus_requires_admissible_license(ok_repo):
     assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "CC-BY-NC-4.0")
 
 
+def test_eu_reuse_is_rejected_for_in_corpus(ok_repo):
+    edit(ok_repo, REGISTRY, 0, license="eu-reuse")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "eu-reuse")
+
+
 def test_in_corpus_requires_license_evidence(ok_repo):
     edit(ok_repo, REGISTRY, 0, license_evidence=None)
     assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "license_evidence")

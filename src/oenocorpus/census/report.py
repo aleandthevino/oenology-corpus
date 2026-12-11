@@ -51,7 +51,8 @@ def _row(label: str, total: int, parts: tuple[int, int, int, int], words: str,
     return "| " + " | ".join(cells) + " |"
 
 
-def render_report(counts: list[SourceCount], failures: dict[str, str], manual_notes: str) -> str:
+def render_report(counts: list[SourceCount], failures: dict[str, str], manual_notes: str,
+                  warnings: str | None = None) -> str:
     rows: list[str] = []
     sums = [0, 0, 0, 0]
     total_documents = 0
@@ -64,7 +65,7 @@ def render_report(counts: list[SourceCount], failures: dict[str, str], manual_no
         if c.words_sampled is None:
             words, estimate = NOT_MEASURED, NO_ESTIMATE
         else:
-            words = _num(c.words_sampled)
+            words = f"{_num(c.words_sampled)} (campione: {_num(c.sample_size)})"
             estimated = parts[0] * c.words_sampled
             estimate = _num(estimated)
             total_estimate = (total_estimate or 0) + estimated
@@ -76,6 +77,7 @@ def render_report(counts: list[SourceCount], failures: dict[str, str], manual_no
     out = [
         "# Censimento delle fonti aperte",
         "",
+        *(["## Avvertenze", "", warnings.strip(), ""] if warnings and warnings.strip() else []),
         "## Fonti",
         "",
         HEADER,

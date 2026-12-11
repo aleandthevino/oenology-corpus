@@ -1,3 +1,4 @@
+import dataclasses
 import json
 
 import pytest
@@ -154,6 +155,63 @@ def test_cli_exits_one_but_writes_report_when_a_source_fails(root, monkeypatch):
     assert "Europe PMC test" in report
     data = json.loads((root / "docs" / "census-data.json").read_text())
     assert [d["source_id"] for d in data] == ["epmc"]
+
+
+def test_warnings_section_sits_between_title_and_sources():
+    report = render_report([make()], {}, "x", warnings="Attenzione: BIO Web.")
+    assert "## Avvertenze" in report
+    assert report.index("# Censimento") < report.index("## Avvertenze") < report.index("## Fonti\n")
+    assert "Attenzione: BIO Web." in report.split("## Avvertenze")[1].split("## Fonti")[0]
+
+
+def test_no_warnings_no_section():
+    assert "## Avvertenze" not in render_report([make()], {}, "x")
+    assert "## Avvertenze" not in render_report([make()], {}, "x", warnings="  \n")
+
+
+def test_sample_size_shown_next_to_word_average():
+    row = row_of(render_report([make(words=7812)], {}, "x"), "Fonte s1")
+    assert "7.812 (campione: 30)" in row
+
+
+def test_cli_renders_warnings_file(root, monkeypatch):
+    monkeypatch.setattr(cli, "count_journal", fake_journal)
+    monkeypatch.setattr(cli, "count_query", fake_query)
+    (root / "docs").mkdir()
+    (root / "docs" / "census-warnings.md").write_text("Avviso di prova.")
+    assert cli.main([], root=root) == 0
+    assert "Avviso di prova." in (root / "docs" / "census.md").read_text().split("## Fonti\n")[0]
+
+
+def test_cli_from_data_rerenders_without_network(root, monkeypatch):
+    def no_network(*a, **kw):
+        raise AssertionError("network used")
+
+    monkeypatch.setattr(cli, "make_client", no_network)
+    monkeypatch.setattr(cli, "count_journal", no_network)
+    monkeypatch.setattr(cli, "count_query", no_network)
+    monkeypatch.delenv("OENOCORPUS_MAILTO")
+    (root / "docs").mkdir()
+    data = [dataclasses.asdict(make("saved", words=1000))]
+    (root / "docs" / "census-data.json").write_text(json.dumps(data))
+    (root / "docs" / "census-manual-notes.md").write_text("Nota salvata.")
+    (root / "docs" / "census-warnings.md").write_text("Avviso salvato.")
+    assert cli.main(["--from-data"], root=root) == 0
+    report = (root / "docs" / "census.md").read_text()
+    assert "Fonte saved" in report and "Nota salvata." in report and "Avviso salvato." in report
+    assert json.loads((root / "docs" / "census-data.json").read_text()) == data
+
+
+def test_cli_from_data_without_saved_data_exits_two(root, capsys):
+    assert cli.main(["--from-data"], root=root) == 2
+    assert "census-data.json" in capsys.readouterr().err
+
+
+def test_cli_missing_mailto_is_one_line_exit_two(root, monkeypatch, capsys):
+    monkeypatch.delenv("OENOCORPUS_MAILTO")
+    assert cli.main([], root=root) == 2
+    err = capsys.readouterr().err.strip()
+    assert "OENOCORPUS_MAILTO" in err and "\n" not in err
 
 
 def test_cli_reads_manual_notes_file_if_present(root, monkeypatch):

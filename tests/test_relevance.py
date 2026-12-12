@@ -127,3 +127,23 @@ def test_decidable_before_fetch():
     assert decidable_before_fetch(FERMENTATION, "abstract") is True
     assert decidable_before_fetch(EPMC, "") is True
     assert decidable_before_fetch(OENO, "abstract") is False
+
+
+def test_notice_prefix_must_be_followed_by_notice_marker():
+    for title in (
+        "Correction: X",
+        "Correction to: X",
+        "Erratum",
+        "Corrigendum to X",
+        "Retraction notice: X",
+        "Retracted: X",
+        "Expression of Concern: X",
+        "Erratum - X",
+    ):
+        assert is_editorial_notice(title), title
+    for title in (
+        "Correction of wine faults by fining",
+        "Corrections in must acidity",
+        "Retraction of grape skins during pressing",
+    ):
+        assert not is_editorial_notice(title), title

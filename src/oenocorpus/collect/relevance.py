@@ -44,8 +44,17 @@ def find_terms(text: str, terms: Sequence[str]) -> list[str]:
     return found
 
 
+_NOTICE_RE = re.compile(
+    r"(?:" + "|".join(re.escape(p) for p in NOTICE_PREFIXES) + r")"
+    r"(?:\s*$|\s*[:.‐-―-]|\s+(?:to|notice|note)\b)"
+)
+_NOTICE_STARTS = ("retracted:", "retracted article", "expression of concern")
+
+
 def is_editorial_notice(title: str) -> bool:
-    return title.strip().lower().startswith(NOTICE_PREFIXES)
+    """A notice, not an article that merely begins with a notice word."""
+    text = title.strip().lower()
+    return text.startswith(_NOTICE_STARTS) or _NOTICE_RE.match(text) is not None
 
 
 def judge(

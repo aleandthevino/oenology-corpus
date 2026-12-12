@@ -12,8 +12,16 @@ from oenocorpus.collect.listing import Listing
 DONE_STATUSES = frozenset({"no-channel", "skipped-license"})
 
 
+_MAX_NAME_BYTES = 200  # file names are limited to 255 bytes, extension included
+_KEPT_NAME_BYTES = 120
+
+
 def _safe_name(source_id: str) -> str:
-    return urllib.parse.quote(source_id, safe="")
+    name = urllib.parse.quote(source_id, safe="")
+    if len(name.encode()) <= _MAX_NAME_BYTES:
+        return name
+    # An encoded name is pure ASCII, so cutting at a byte count is safe. The hash keeps long ids distinct.
+    return name[:_KEPT_NAME_BYTES] + "-" + sha256_hex(source_id.encode("utf-8"))[:16]
 
 
 def raw_path(raw_dir: Path, source_id: str) -> Path:

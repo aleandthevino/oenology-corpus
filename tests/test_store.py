@@ -134,3 +134,21 @@ def test_listing_roundtrip(tmp_path):
     assert load_listing(tmp_path, "oeno-one") == listing
     assert not any(p.name.startswith(".") or p.suffix == ".tmp" for p in (tmp_path / "listing").iterdir())
     assert os.listdir(tmp_path / "listing") == ["oeno-one.json"]
+
+
+def test_long_id_is_written_and_read_back(tmp_path):
+    sid = "10.1/" + "a" * 395
+    path = raw_path(tmp_path, sid)
+    assert len(path.name.encode()) <= 255
+    write_atomic(path, b"<x/>")
+    assert path.read_bytes() == b"<x/>"
+
+
+def test_long_ids_differing_only_at_the_end_have_different_names(tmp_path):
+    base = "10.1/" + "a" * 395
+    assert raw_path(tmp_path, base + "1").name != raw_path(tmp_path, base + "2").name
+    assert page_path(tmp_path, base + "1").name != page_path(tmp_path, base + "2").name
+
+
+def test_short_id_keeps_its_name(tmp_path):
+    assert raw_path(tmp_path, "10.1/a b").name == "10.1%2Fa%20b.xml"

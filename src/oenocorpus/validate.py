@@ -31,6 +31,42 @@ def _normalize_text(text: str) -> str:
     return _SPACES.sub(" ", unicodedata.normalize("NFC", text)).strip()
 
 
+def _is_digit(char: str) -> bool:
+    return char in "0123456789"
+
+
+def _splits_number(text: str, start: int, end: int) -> bool:
+    """True if the span [start, end) of text cuts a number in two."""
+    if _is_digit(text[start]) and start > 0:
+        before = text[start - 1]
+        if _is_digit(before) or (before in ".," and start > 1 and _is_digit(text[start - 2])):
+            return True
+    if _is_digit(text[end - 1]) and end < len(text):
+        after = text[end]
+        if _is_digit(after) or (after in ".," and end + 1 < len(text) and _is_digit(text[end + 1])):
+            return True
+    return False
+
+
+def quote_found(quote: str, parts: list[str]) -> bool:
+    """True if the quote lies entirely inside one part (one section or one table).
+
+    Parts and quote are normalized (NFC, collapsed spaces). An occurrence that
+    starts or ends in the middle of a number does not count.
+    """
+    needle = _normalize_text(quote)
+    if not needle:
+        return False
+    for part in parts:
+        text = _normalize_text(part)
+        pos = text.find(needle)
+        while pos != -1:
+            if not _splits_number(text, pos, pos + len(needle)):
+                return True
+            pos = text.find(needle, pos + 1)
+    return False
+
+
 def _schema(name: str) -> Draft202012Validator:
     path = SCHEMAS_DIR / f"{name}.schema.json"
     return Draft202012Validator(json.loads(path.read_text(encoding="utf-8")))
@@ -135,7 +171,7 @@ def validate_repo(root: Path) -> list[str]:
                     errors.append(f"{REGISTRY}:{number} [{sid}] in_corpus vero senza license_evidence")
 
     # Corpus.
-    doc_text: dict[str, str] = {}
+    doc_parts: dict[str, list[str]] = {}
     doc_place: dict[str, str] = {}
     for path in files("corpus", "**/*.jsonl"):
         rel = path.relative_to(root).as_posix()
@@ -167,7 +203,7 @@ def validate_repo(root: Path) -> list[str]:
                     parts.append(section["text"])
             parts.extend(t for t in record.get("tables") or [] if isinstance(t, str))
             if isinstance(sid, str):
-                doc_text[sid] = doc_text.get(sid, "") + " " + _normalize_text(" ".join(parts))
+                doc_parts.setdefault(sid, []).extend(parts)
 
     for sid, entry in registry.items():
         if entry.get("in_corpus") is True and sid not in doc_place:
@@ -192,9 +228,9 @@ def validate_repo(root: Path) -> list[str]:
             if source is not None and isinstance(quote, str):
                 if source.get("in_corpus") is not True:
                     errors.append(f"{rel}:{number} [{fid}] quote non ammessa: la fonte {sid} e' solo riferimento")
-                elif sid not in doc_text:
+                elif sid not in doc_parts:
                     errors.append(f"{rel}:{number} [{fid}] quote non verificabile: manca il documento {sid} nel corpus")
-                elif _normalize_text(quote) not in doc_text[sid]:
+                elif not quote_found(quote, doc_parts[sid]):
                     errors.append(f"{rel}:{number} [{fid}] quote non trovata nel testo del documento {sid}")
 
     return errors

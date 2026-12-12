@@ -8,7 +8,7 @@ import pytest
 
 from oenocorpus.licenses import LICENSES
 from oenocorpus.units import UNITS
-from oenocorpus.validate import normalize_doi, validate_repo
+from oenocorpus.validate import normalize_doi, quote_found, validate_repo
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ok"
 SCHEMAS = Path(__file__).resolve().parents[1] / "schemas"
@@ -254,3 +254,24 @@ def test_new_fields_accepted(ok_repo):
     edit(ok_repo, REGISTRY, 0, collection="europepmc", pmcid="PMC123", text_status="collected")
     edit(ok_repo, REGISTRY, 1, pmcid="PMC456", text_status="license", text_note="licenza non ammessa")
     assert validate_repo(ok_repo) == []
+
+
+@pytest.mark.parametrize("quote,parts,ok", [
+    ("added 12", ["we added 120 mg"], False),
+    ("added 12", ["we added 12.5 mg"], False),
+    ("12 mg", ["at 0.12 mg"], False),
+    ("12 mg", ["at 112 mg"], False),
+    ("added 12", ["we added 12, then"], True),
+    ("added 12", ["added 120 and later added 12 g"], True),
+    ("end of A. Start of B", ["end of A.", "Start of B here"], False),
+    ("Results 25 g/hL", ["Results", "| 25 g/hL | ok |"], False),
+    ("25 g/hL | complete", ["| dose |\n|---|\n| 25 g/hL | complete |"], True),
+    ("DAP  at\nthe start", ["DAP at the start"], True),
+])
+def test_quote_found(quote, parts, ok):
+    assert quote_found(quote, parts) is ok
+
+
+def test_quote_across_section_and_table_fails_in_repo(ok_repo):
+    edit(ok_repo, FACTS, 0, quote="stuck fermentations. | dose")
+    assert_error(validate_repo(ok_repo), "alcoholic-fermentation.jsonl", "f-0001", "quote non trovata")

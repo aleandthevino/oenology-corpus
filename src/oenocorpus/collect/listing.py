@@ -1,5 +1,6 @@
 """List the documents of a collection from Crossref or Europe PMC, as metadata only."""
 
+import html
 import re
 import time
 from collections.abc import Callable
@@ -28,7 +29,7 @@ def strip_markup(text: str | None) -> str:
     """Text without tags (JATS included), with runs of whitespace reduced to one space."""
     if not text:
         return ""
-    return _SPACES.sub(" ", _TAG.sub("", text)).strip()
+    return _SPACES.sub(" ", html.unescape(_TAG.sub("", text))).strip()
 
 
 @dataclass
@@ -102,6 +103,8 @@ def _crossref_authors(item: dict) -> list[str]:
 
 def _crossref_candidate(collection: str, item: dict) -> Candidate:
     doi = item["DOI"]
+    if "type" not in item:
+        raise CensusError(f"{collection}: Crossref record {doi} has no type")
     parts = (item.get("issued") or {}).get("date-parts") or [[]]
     return Candidate(
         collection=collection,

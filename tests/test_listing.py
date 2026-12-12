@@ -147,6 +147,14 @@ def test_crossref_total_mismatch_raises_no_partial(client):
 
 
 @respx.mock
+def test_crossref_item_without_type_raises_with_doi(client):
+    respx.get(f"{CR}/journals/2494-1271").mock(return_value=journal())
+    respx.get(f"{CR}/journals/2494-1271/works").mock(return_value=works([{"DOI": "10.1000/notype"}]))
+    with pytest.raises(CensusError, match="10.1000/notype"):
+        list_crossref(client, CR_CFG, **NOSLEEP)
+
+
+@respx.mock
 def test_crossref_select_rejected_raises_status(client):
     respx.get(f"{CR}/journals/2494-1271").mock(return_value=journal())
     respx.get(f"{CR}/journals/2494-1271/works").mock(return_value=httpx.Response(400))
@@ -282,6 +290,8 @@ def test_listing_roundtrip():
 @pytest.mark.parametrize("raw, expected", [
     (None, ""), ("", ""), ("<jats:p>Wine  yeast</jats:p>", "Wine yeast"),
     ("<i>a</i>\n b", "a b"), ("plain", "plain"),
+    ("<jats:p>SO2 &amp; pH &lt; 3.5</jats:p>", "SO2 & pH < 3.5"),
+    ("a &lt;i&gt;b&lt;/i&gt;", "a <i>b</i>"),
 ])
 def test_strip_markup(raw, expected):
     assert strip_markup(raw) == expected

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink">
+  <body>
+    <table-wrap id="t1">
+      <label>Table 1</label>
+      <caption><p>Doses tested.</p></caption>
+      <table>
+        <thead>
+          <tr><th>Dose</th><th>Outcome</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>25 g/hL</td><td>complete</td></tr>
+          <tr><td>40 g/hL</td><td>complete</td></tr>
+        </tbody>
+      </table>
+    </table-wrap>
+    <table-wrap id="t2">
+      <label>Table 2</label>
+      <caption><p>Tricky | table</p></caption>
+      <table>
+        <tbody>
+          <tr><td>a|b</td><td>line one
+            line two</td><td>x</td></tr>
+          <tr><td colspan="2">wide</td><td>y</td></tr>
+          <tr><td rowspan="2">tall</td><td>p</td><td>q</td></tr>
+          <tr><td>r</td><td>s</td></tr>
+        </tbody>
+      </table>
+    </table-wrap>
+    <table-wrap id="t3">
+      <graphic xlink:href="t3.png"/>
+    </table-wrap>
+  </body>
+</article>

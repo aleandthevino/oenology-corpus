@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import httpx
 
-from oenocorpus.census.http import CensusError, SourceCount, get_bytes, get_json, today_iso
+from oenocorpus.census.http import CensusError, ResponseTooLargeError, SourceCount, get_bytes, get_json, today_iso
 from oenocorpus.licenses import normalize_license
 from oenocorpus.xmlsafe import MAX_XML_BYTES, XmlError, parse_xml
 
@@ -79,9 +79,7 @@ def count_query(
             xml_data = get_bytes(
                 client, f"{API}/{pmcid}/fullTextXML", max_bytes=MAX_XML_BYTES,
                 sleep=sleep, clock=clock)
-        except CensusError as exc:
-            if f"oltre {MAX_XML_BYTES} byte" not in str(exc):
-                raise
+        except ResponseTooLargeError:
             continue  # a single oversized text is left out of the sample
         n = _body_words(xml_data) if xml_data else None
         if n is not None:

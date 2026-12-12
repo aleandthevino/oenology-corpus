@@ -1,8 +1,8 @@
 """HTTP layer shared by the census clients: contact header, rate limit, retries."""
 
 import os
+import re
 import time
-import urllib.robotparser
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -23,6 +23,10 @@ _last_call: dict[str, float] = {}
 
 class CensusError(Exception):
     """A census count could not be completed reliably."""
+
+
+class ResponseTooLargeError(CensusError):
+    """The response body is larger than the allowed maximum."""
 
 
 class HttpStatusError(CensusError):
@@ -91,7 +95,7 @@ def parse_retry_after(value: str | None, now: datetime) -> float | None:
     if value is None or not value.strip():
         return None
     value = value.strip()
-    if value.isdigit():
+    if value.isascii() and value.isdigit():
         return float(int(value))
     try:
         when = parsedate_to_datetime(value)
@@ -113,7 +117,7 @@ def _fetch(client: httpx.Client, url: str, params: dict, max_bytes: int | None) 
         for chunk in response.iter_bytes():
             body += chunk
             if len(body) > max_bytes:
-                raise CensusError(f"{url}: risposta oltre {max_bytes} byte")
+                raise ResponseTooLargeError(f"{url}: risposta oltre {max_bytes} byte")
         return httpx.Response(response.status_code, headers=response.headers, content=bytes(body))
 
 
@@ -198,6 +202,52 @@ def get_bytes(
     return None if response is None else response.content
 
 
+Rule = tuple[bool, "re.Pattern[str]", int]  # (allow, compiled pattern, pattern length)
+
+
+def _compile_rule(pattern: str) -> "re.Pattern[str]":
+    """RFC 9309 path pattern: `*` is any sequence, a trailing `$` anchors the end; otherwise a prefix match."""
+    anchored = pattern.endswith("$")
+    if anchored:
+        pattern = pattern[:-1]
+    body = ".*".join(re.escape(part) for part in pattern.split("*"))
+    return re.compile(body + ("$" if anchored else ""), re.DOTALL)
+
+
+def parse_robots(text: str, agent: str) -> list[Rule]:
+    """Rules for `agent`: those of the groups naming it (case-insensitive), else those of the `*` groups."""
+    groups: list[tuple[list[str], list[Rule]]] = []
+    in_rules = False
+    for raw in text.splitlines():
+        field, sep, value = raw.split("#", 1)[0].strip().partition(":")
+        if not sep:
+            continue
+        field, value = field.strip().lower(), value.strip()
+        if field == "user-agent":
+            if in_rules or not groups:
+                groups.append(([], []))
+                in_rules = False
+            groups[-1][0].append(value.lower())
+        elif field in ("allow", "disallow") and groups:
+            in_rules = True
+            if value:  # an empty Disallow forbids nothing
+                groups[-1][1].append((field == "allow", _compile_rule(value), len(value)))
+    for name in (agent.lower(), "*"):
+        matching = [rules for agents, rules in groups if name in agents]
+        if matching:
+            return [rule for rules in matching for rule in rules]
+    return []
+
+
+def _is_allowed(rules: list[Rule], target: str) -> bool:
+    """The longest matching pattern wins; on a tie Allow wins; no match means allowed."""
+    best_length, allowed = -1, True
+    for allow, pattern, length in rules:
+        if pattern.match(target) and (length > best_length or (length == best_length and allow)):
+            best_length, allowed = length, allow
+    return allowed
+
+
 class RobotsCache:
     """robots.txt read once per host (RFC 9309): 4xx means all allowed, 5xx or network failure all disallowed."""
 
@@ -213,27 +263,24 @@ class RobotsCache:
         self._agent = agent
         self._sleep = sleep
         self._clock = clock
-        self._parsers: dict[str, urllib.robotparser.RobotFileParser] = {}
+        self._rules: dict[str, list[Rule]] = {}
 
     def allowed(self, url: str) -> bool:
         parsed = httpx.URL(url)
         origin = f"{parsed.scheme}://{parsed.netloc.decode()}"
-        if origin not in self._parsers:
-            self._parsers[origin] = self._read(f"{origin}/robots.txt")
-        return self._parsers[origin].can_fetch(self._agent, url)
+        if origin not in self._rules:
+            self._rules[origin] = self._read(f"{origin}/robots.txt")
+        return _is_allowed(self._rules[origin], parsed.raw_path.decode())  # path plus query
 
-    def _read(self, robots_url: str) -> urllib.robotparser.RobotFileParser:
-        parser = urllib.robotparser.RobotFileParser()
+    def _read(self, robots_url: str) -> list[Rule]:
         try:
             body = get_bytes(
                 self._client, robots_url, max_bytes=MAX_ROBOTS_BYTES,
                 sleep=self._sleep, clock=self._clock)
         except HttpStatusError:
-            lines: list[str] = []  # other 4xx: no usable robots.txt, everything allowed
+            return []  # other 4xx: no usable robots.txt, everything allowed
         except CensusError:
-            lines = ["User-agent: *", "Disallow: /"]  # unreachable: stay out
-        else:
-            lines = [] if body is None else body.decode("utf-8", errors="replace").splitlines()
-        parser.parse(lines)
-        parser.modified()
-        return parser
+            return [(False, _compile_rule("/"), 1)]  # unreachable: stay out
+        if body is None:
+            return []
+        return parse_robots(body.decode("utf-8", errors="replace"), self._agent)

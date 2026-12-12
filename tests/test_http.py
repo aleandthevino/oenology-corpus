@@ -8,6 +8,7 @@ from oenocorpus.census import http
 from oenocorpus.census.http import (
     CensusError,
     HttpStatusError,
+    ResponseTooLargeError,
     RobotsCache,
     get_bytes,
     get_json,
@@ -54,6 +55,15 @@ def test_retry_after_in_the_past_is_zero():
     assert parse_retry_after("Wed, 21 Oct 2026 07:20:00 GMT", now=NOW) == 0
 
 
+def test_retry_after_non_ascii_digits_is_none():
+    assert parse_retry_after("²", now=NOW) is None
+    assert parse_retry_after("١٢", now=NOW) is None
+
+
+def test_response_too_large_is_a_census_error():
+    assert issubclass(ResponseTooLargeError, CensusError)
+
+
 def test_retry_after_garbage_is_none():
     assert parse_retry_after("domani", now=NOW) is None
     assert parse_retry_after(None, now=NOW) is None
@@ -80,7 +90,7 @@ def test_403_raises_http_status_error_with_status(client):
 @respx.mock
 def test_get_bytes_stops_over_limit(client):
     respx.get(URL).mock(return_value=httpx.Response(200, content=b"x" * 2000))
-    with pytest.raises(CensusError, match="oltre 1000 byte"):
+    with pytest.raises(ResponseTooLargeError, match="oltre 1000 byte"):
         get_bytes(client, URL, max_bytes=1000, sleep=nosleep)
 
 
@@ -167,3 +177,51 @@ def test_robots_read_once_per_host(client):
     robots.allowed("https://site.example.com/a")
     robots.allowed("https://site.example.com/b")
     assert route.call_count == 1
+
+
+def robots_allowed(client, body, url, agent="oenocorpus-collect"):
+    with respx.mock:
+        respx.get(ROBOTS).mock(return_value=httpx.Response(200, text=body))
+        return RobotsCache(client, agent, sleep=nosleep).allowed(url)
+
+
+def test_robots_wildcard_and_end_anchor(client):
+    body = "User-agent: *\nDisallow: */download$\n"
+    assert robots_allowed(client, body, "https://site.example.com/a/b/download") is False
+    assert robots_allowed(client, body, "https://site.example.com/a/b/download/x") is True
+
+
+def test_robots_wildcard_matches_query(client):
+    body = "User-agent: *\nDisallow: /*?\n"
+    assert robots_allowed(client, body, "https://site.example.com/x?y=1") is False
+    assert robots_allowed(client, body, "https://site.example.com/x") is True
+
+
+def test_robots_longer_allow_beats_disallow(client):
+    body = "User-agent: *\nDisallow: /article/\nAllow: /article/open/\n"
+    assert robots_allowed(client, body, "https://site.example.com/article/open/1") is True
+    assert robots_allowed(client, body, "https://site.example.com/article/closed/1") is False
+
+
+def test_robots_tie_goes_to_allow(client):
+    body = "User-agent: *\nDisallow: /a\nAllow: /a\n"
+    assert robots_allowed(client, body, "https://site.example.com/a") is True
+
+
+def test_robots_specific_group_beats_star(client):
+    body = (
+        "User-agent: *\nDisallow: /\n\n"
+        "User-agent: OenoCorpus-Collect\nDisallow: /private/\n"
+    )
+    assert robots_allowed(client, body, "https://site.example.com/article/1") is True
+    assert robots_allowed(client, body, "https://site.example.com/private/1") is False
+
+
+def test_robots_empty_disallow_forbids_nothing(client):
+    body = "User-agent: *\nDisallow:\n"
+    assert robots_allowed(client, body, "https://site.example.com/anything") is True
+
+
+def test_robots_consecutive_user_agents_share_a_group(client):
+    body = "User-agent: other\nUser-agent: oenocorpus-collect\nDisallow: /x\n"
+    assert robots_allowed(client, body, "https://site.example.com/x") is False

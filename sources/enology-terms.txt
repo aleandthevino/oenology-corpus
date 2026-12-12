@@ -1,0 +1,20 @@
+# Termini di enologia per il filtro di pertinenza (Fase 1). Uno per riga, minuscolo.
+# Base: i termini della query Europe PMC del censimento (docs/census.md).
+winemaking
+oenology
+enology
+wine fermentation
+grape must
+malolactic fermentation
+wine yeast
+wine stabilization
+wine fining
+# Aggiunte della Fase 1: varianti di grafia e termini generali del vino.
+wine stabilisation
+oenological
+enological
+vinification
+winery
+wineries
+wine
+wines

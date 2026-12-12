@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+from oenocorpus.census.candidates import load_candidates
 from oenocorpus.census.crossref import count_journal
 from oenocorpus.census.europepmc import count_query
 from oenocorpus.census.http import CensusError, SourceCount, make_client
@@ -33,15 +34,18 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     data_file = docs / "census-data.json"
 
     counts: list[SourceCount] = []
-    failures: dict[str, str] = {}
+    failures_file = docs / "census-failures.json"
+    failures: dict[str, str] | None = {}
     if args.from_data:
         if not data_file.exists():
             print(f"ERROR: {data_file.name} not found: run the census first", file=sys.stderr)
             return 2
         counts = [SourceCount(**d) for d in json.loads(data_file.read_text(encoding="utf-8"))]
+        failures = (json.loads(failures_file.read_text(encoding="utf-8"))
+                    if failures_file.exists() else None)
     else:
-        candidates = json.loads((root / "sources" / "candidates.json").read_text(encoding="utf-8"))
         try:
+            candidates = load_candidates(root / "sources" / "candidates.json")
             client = make_client()
         except CensusError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
@@ -64,10 +68,14 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
             json.dumps([dataclasses.asdict(c) for c in counts], indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        failures_file.write_text(json.dumps(failures, indent=2, ensure_ascii=False) + "\n",
+                                 encoding="utf-8")
     (docs / "census.md").write_text(render_report(counts, failures, manual_notes, warnings),
                                     encoding="utf-8")
 
-    for source_id, error in failures.items():
+    if args.from_data:
+        return 0  # a re-render reports the saved failures but is not itself a failed run
+    for source_id, error in (failures or {}).items():
         print(f"FAILED {source_id}: {error}", file=sys.stderr)
     return 1 if failures else 0
 

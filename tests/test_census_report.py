@@ -223,3 +223,64 @@ def test_cli_reads_manual_notes_file_if_present(root, monkeypatch):
     report = (root / "docs" / "census.md").read_text()
     assert "EUR-Lex: FATTO." in report
     assert "Non ancora eseguite." not in report
+
+
+def test_render_report_none_failures():
+    section = render_report([make()], None, "x").split("## Fonti fallite")[1].split("## ")[0]
+    assert "Non registrate nei dati salvati: per saperlo va rieseguito il censimento." in section
+    assert "Nessuna." not in section
+
+
+def saved_data(root):
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs" / "census-data.json").write_text(
+        json.dumps([dataclasses.asdict(make("saved", words=1000))]))
+
+
+def test_from_data_without_failures_file_does_not_claim_none(root):
+    saved_data(root)
+    assert cli.main(["--from-data"], root=root) == 0
+    section = (root / "docs" / "census.md").read_text().split("## Fonti fallite")[1].split("## ")[0]
+    assert "Non registrate nei dati salvati" in section
+    assert "Nessuna." not in section
+
+
+def test_from_data_with_failures_file_lists_them(root):
+    saved_data(root)
+    (root / "docs" / "census-failures.json").write_text(json.dumps({"journal-a": "HTTP 503"}))
+    assert cli.main(["--from-data"], root=root) == 0
+    section = (root / "docs" / "census.md").read_text().split("## Fonti fallite")[1].split("## ")[0]
+    assert "- `journal-a`: HTTP 503" in section
+
+
+def test_network_run_writes_failures_file(root, monkeypatch):
+    def failing(client, issn, expected_title, from_year=None, **kw):
+        raise CensusError("HTTP 503")
+
+    monkeypatch.setattr(cli, "count_journal", failing)
+    monkeypatch.setattr(cli, "count_query", fake_query)
+    assert cli.main([], root=root) == 1
+    assert json.loads((root / "docs" / "census-failures.json").read_text()) == {
+        "journal-a": "HTTP 503"}
+
+
+def test_network_run_without_failures_writes_empty_object(root, monkeypatch):
+    monkeypatch.setattr(cli, "count_journal", fake_journal)
+    monkeypatch.setattr(cli, "count_query", fake_query)
+    assert cli.main([], root=root) == 0
+    assert json.loads((root / "docs" / "census-failures.json").read_text()) == {}
+
+
+def test_cli_malformed_candidate_exits_two_naming_it(root, monkeypatch, capsys):
+    bad = [CANDIDATES[0], {"source_id": "epmc", "label": "E", "via": "europepmc"}]
+    (root / "sources" / "candidates.json").write_text(json.dumps(bad))
+
+    def no_client(*a, **kw):
+        raise AssertionError("client built before validating")
+
+    monkeypatch.setattr(cli, "make_client", no_client)
+    assert cli.main([], root=root) == 2
+    err = capsys.readouterr().err.strip()
+    assert "voce 2" in err and "epmc" in err and "query" in err
+    assert "\n" not in err
+    assert not (root / "docs").exists()

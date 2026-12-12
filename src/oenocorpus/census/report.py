@@ -51,7 +51,10 @@ def _row(label: str, total: int, parts: tuple[int, int, int, int], words: str,
     return "| " + " | ".join(cells) + " |"
 
 
-def render_report(counts: list[SourceCount], failures: dict[str, str], manual_notes: str,
+FAILURES_NOT_RECORDED = "Non registrate nei dati salvati: per saperlo va rieseguito il censimento."
+
+
+def render_report(counts: list[SourceCount], failures: dict[str, str] | None, manual_notes: str,
                   warnings: str | None = None) -> str:
     rows: list[str] = []
     sums = [0, 0, 0, 0]
@@ -94,7 +97,9 @@ def render_report(counts: list[SourceCount], failures: dict[str, str], manual_no
         "## Fonti fallite",
         "",
     ]
-    if failures:
+    if failures is None:
+        out.append(FAILURES_NOT_RECORDED)
+    elif failures:
         out += [f"- `{source_id}`: {error}" for source_id, error in failures.items()]
     else:
         out.append("Nessuna.")

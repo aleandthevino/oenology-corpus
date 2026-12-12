@@ -193,3 +193,64 @@ def test_cli_exit_codes(ok_repo):
     result = subprocess.run(cmd, capture_output=True, text=True)
     assert result.returncode == 1
     assert "registry.jsonl" in result.stdout
+
+
+def test_in_corpus_requires_retrieved(ok_repo):
+    edit(ok_repo, REGISTRY, 0, retrieved=None)
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "retrieved")
+
+
+def test_in_corpus_requires_sha256(ok_repo):
+    edit(ok_repo, REGISTRY, 0, sha256=None)
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "sha256")
+
+
+def test_reference_only_needs_no_retrieved(ok_repo):
+    records = read(ok_repo, REGISTRY)
+    assert "retrieved" not in records[1] and "sha256" not in records[1]
+    assert validate_repo(ok_repo) == []
+
+
+def test_corpus_license_must_equal_registry(ok_repo):
+    edit(ok_repo, DOC, 0, license="CC-BY-3.0")
+    assert_error(validate_repo(ok_repo), DOC, "10.1234/ab.1", "CC-BY-3.0", "CC-BY-4.0")
+
+
+def test_in_corpus_without_document(ok_repo):
+    (ok_repo / DOC).unlink()
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "assente dal corpus")
+
+
+def test_document_twice_in_corpus(ok_repo):
+    other = "corpus/ok/copy.jsonl"
+    write(ok_repo, other, read(ok_repo, DOC))
+    assert_error(validate_repo(ok_repo), other, "10.1234/ab.1", "duplicato nel corpus", DOC)
+
+
+def test_text_status_collected_requires_in_corpus(ok_repo):
+    edit(ok_repo, REGISTRY, 1, text_status="collected")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "ref-only-1", "text_status")
+
+
+def test_text_status_not_collected_with_in_corpus(ok_repo):
+    edit(ok_repo, REGISTRY, 0, text_status="no-body", text_note="nessun corpo")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "10.1234/ab.1", "text_status")
+
+
+def test_text_status_other_requires_note(ok_repo):
+    edit(ok_repo, REGISTRY, 1, text_status="license")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "ref-only-1", "text_note")
+    edit(ok_repo, REGISTRY, 1, text_note="   ")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "ref-only-1", "text_note")
+
+
+def test_duplicate_pmcid(ok_repo):
+    edit(ok_repo, REGISTRY, 0, pmcid="PMC123")
+    edit(ok_repo, REGISTRY, 1, pmcid="PMC123")
+    assert_error(validate_repo(ok_repo), "registry.jsonl", "ref-only-1", "PMCID duplicato")
+
+
+def test_new_fields_accepted(ok_repo):
+    edit(ok_repo, REGISTRY, 0, collection="europepmc", pmcid="PMC123", text_status="collected")
+    edit(ok_repo, REGISTRY, 1, pmcid="PMC456", text_status="license", text_note="licenza non ammessa")
+    assert validate_repo(ok_repo) == []

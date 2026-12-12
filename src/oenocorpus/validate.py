@@ -83,7 +83,9 @@ def validate_repo(root: Path) -> list[str]:
 
     # Registry.
     registry: dict[str, dict] = {}
+    registry_line: dict[str, int] = {}
     seen_doi: dict[str, int] = {}
+    seen_pmcid: dict[str, int] = {}
     for path in files("sources", "registry.jsonl"):
         for number, record in _read_jsonl(root, path, errors):
             sid = _record_id(record, "source_id")
@@ -93,7 +95,9 @@ def validate_repo(root: Path) -> list[str]:
             if isinstance(sid, str):
                 if sid in registry:
                     errors.append(f"{REGISTRY}:{number} [{sid}] source_id duplicato")
-                registry.setdefault(sid, record)
+                if sid not in registry:
+                    registry[sid] = record
+                    registry_line[sid] = number
             doi = record.get("doi")
             if isinstance(doi, str) and doi.strip():
                 key = normalize_doi(doi)
@@ -103,7 +107,27 @@ def validate_repo(root: Path) -> list[str]:
                     )
                 else:
                     seen_doi[key] = number
-            if record.get("in_corpus") is True:
+            pmcid = record.get("pmcid")
+            if isinstance(pmcid, str):
+                if pmcid in seen_pmcid:
+                    errors.append(
+                        f"{REGISTRY}:{number} [{sid}] PMCID duplicato {pmcid} (gia' alla riga {seen_pmcid[pmcid]})"
+                    )
+                else:
+                    seen_pmcid[pmcid] = number
+            in_corpus = record.get("in_corpus") is True
+            status = record.get("text_status")
+            if status is not None:
+                if in_corpus != (status == "collected"):
+                    errors.append(
+                        f"{REGISTRY}:{number} [{sid}] text_status {status} incoerente con in_corpus "
+                        f"{'vero' if in_corpus else 'falso'}"
+                    )
+                if status != "collected" and not str(record.get("text_note") or "").strip():
+                    errors.append(f"{REGISTRY}:{number} [{sid}] text_status {status} senza text_note")
+            if in_corpus:
+                if not record.get("retrieved") or not record.get("sha256"):
+                    errors.append(f"{REGISTRY}:{number} [{sid}] in_corpus vero senza retrieved/sha256")
                 lic = record.get("license")
                 if not isinstance(lic, str) or not is_admissible(lic):
                     errors.append(f"{REGISTRY}:{number} [{sid}] in_corpus vero con licenza non ammessa: {lic}")
@@ -112,6 +136,7 @@ def validate_repo(root: Path) -> list[str]:
 
     # Corpus.
     doc_text: dict[str, str] = {}
+    doc_place: dict[str, str] = {}
     for path in files("corpus", "**/*.jsonl"):
         rel = path.relative_to(root).as_posix()
         for number, record in _read_jsonl(root, path, errors):
@@ -124,9 +149,18 @@ def validate_repo(root: Path) -> list[str]:
                 errors.append(f"{rel}:{number} [{sid}] documento assente dal registro")
             elif entry.get("in_corpus") is not True:
                 errors.append(f"{rel}:{number} [{sid}] documento con in_corpus non vero nel registro")
+            if isinstance(sid, str):
+                if sid in doc_place:
+                    errors.append(f"{rel}:{number} [{sid}] documento duplicato nel corpus (gia' in {doc_place[sid]})")
+                else:
+                    doc_place[sid] = f"{rel}:{number}"
             lic = record.get("license")
             if not isinstance(lic, str) or not is_admissible(lic):
                 errors.append(f"{rel}:{number} [{sid}] licenza del documento non ammessa: {lic}")
+            elif entry is not None and entry.get("license") != lic:
+                errors.append(
+                    f"{rel}:{number} [{sid}] licenza del corpus {lic} diversa dal registro {entry.get('license')}"
+                )
             parts = []
             for section in record.get("sections") or []:
                 if isinstance(section, dict) and isinstance(section.get("text"), str):
@@ -134,6 +168,10 @@ def validate_repo(root: Path) -> list[str]:
             parts.extend(t for t in record.get("tables") or [] if isinstance(t, str))
             if isinstance(sid, str):
                 doc_text[sid] = doc_text.get(sid, "") + " " + _normalize_text(" ".join(parts))
+
+    for sid, entry in registry.items():
+        if entry.get("in_corpus") is True and sid not in doc_place:
+            errors.append(f"{REGISTRY}:{registry_line[sid]} [{sid}] in_corpus vero ma documento assente dal corpus")
 
     # Facts.
     for path in files("facts", "*.jsonl"):

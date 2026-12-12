@@ -27,6 +27,12 @@
     "license_evidence": {"type": "string"},
     "in_corpus": {"type": "boolean"},
     "retrieved": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
-    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
-  }
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "collection": {"type": "string"},
+    "pmcid": {"type": "string", "pattern": "^PMC[0-9]+$"},
+    "text_status": {"enum": ["collected", "license", "no-channel", "no-body", "failed"]},
+    "text_note": {"type": "string"}
+  },
+  "if": {"properties": {"in_corpus": {"const": true}}, "required": ["in_corpus"]},
+  "then": {"required": ["retrieved", "sha256", "license_evidence"]}
 }

@@ -215,7 +215,9 @@ def _compile_rule(pattern: str) -> "re.Pattern[str]":
 
 
 def parse_robots(text: str, agent: str) -> list[Rule]:
-    """Rules for `agent`: those of the groups naming it (case-insensitive), else those of the `*` groups."""
+    """Rules for `agent`: those of the groups naming its product token (what precedes the first `/` or space,
+    case-insensitive), else those of the `*` groups."""
+    product = re.split(r"[/\s]", agent.strip().lower(), maxsplit=1)[0]
     groups: list[tuple[list[str], list[Rule]]] = []
     in_rules = False
     for raw in text.splitlines():
@@ -232,7 +234,7 @@ def parse_robots(text: str, agent: str) -> list[Rule]:
             in_rules = True
             if value:  # an empty Disallow forbids nothing
                 groups[-1][1].append((field == "allow", _compile_rule(value), len(value)))
-    for name in (agent.lower(), "*"):
+    for name in (product, "*"):
         matching = [rules for agents, rules in groups if name in agents]
         if matching:
             return [rule for rules in matching for rule in rules]

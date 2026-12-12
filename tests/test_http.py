@@ -208,6 +208,13 @@ def test_robots_tie_goes_to_allow(client):
     assert robots_allowed(client, body, "https://site.example.com/a") is True
 
 
+def test_robots_agent_version_is_ignored(client):
+    body = "User-agent: oenocorpus-collect\nDisallow: /\n\nUser-agent: *\nAllow: /\n"
+    url = "https://site.example.com/article/1"
+    assert robots_allowed(client, body, url, agent="oenocorpus-collect/0.1") is False
+    assert robots_allowed(client, body, url, agent="OenoCorpus-Collect (extra)") is False
+
+
 def test_robots_specific_group_beats_star(client):
     body = (
         "User-agent: *\nDisallow: /\n\n"

@@ -119,8 +119,60 @@ def test_image_only_table_is_dropped_with_id():
 def test_deeply_nested_xml_is_refused_not_crashed():
     depth = 5000
     data = b"<article><body>" + b"<sec>" * depth + b"<p>x</p>" + b"</sec>" * depth + b"</body></article>"
-    try:
-        doc = parse_jats(data)
-    except XmlError:
-        return
-    assert doc.has_body
+    with pytest.raises(XmlError, match="troppo annidato"):
+        parse_jats(data)
+
+
+def _body(inner: bytes) -> bytes:
+    return b"<article><front><article-meta/></front><body><sec><title>S</title>" + inner + b"</sec></body></article>"
+
+
+def test_nc_figure_inside_paragraph_is_dropped_and_not_in_text():
+    doc = parse_jats(
+        _body(
+            b'<p>Testo prima <fig id="f7"><label>Figure 1</label><caption><p>DIDASCALIA NC</p></caption>'
+            b'<permissions><license xmlns:xlink="http://www.w3.org/1999/xlink" '
+            b'xlink:href="https://creativecommons.org/licenses/by-nc/4.0/"/></permissions></fig> testo dopo.</p>'
+        )
+    )
+    assert doc.sections[0]["text"] == "Testo prima testo dopo."
+    assert len(doc.dropped) == 1 and "f7" in doc.dropped[0] and "CC-BY-NC-4.0" in doc.dropped[0]
+
+
+def test_open_figure_inside_paragraph_is_a_separate_block():
+    doc = parse_jats(
+        _body(b"<p>Prima <fig><label>Figure 1</label><caption><p>Libera.</p></caption></fig> dopo.</p>")
+    )
+    assert doc.sections[0]["text"] == "Prima dopo.\n\nFigure 1. Libera."
+
+
+def test_table_wrap_inside_paragraph_goes_to_tables():
+    doc = parse_jats(
+        _body(
+            b'<p>Vedi <table-wrap id="t1"><label>Table 1</label><table><tr><td>CELLA</td></tr></table>'
+            b"</table-wrap> sopra.</p>"
+        )
+    )
+    assert doc.sections[0]["text"] == "Vedi sopra."
+    assert len(doc.tables) == 1 and "CELLA" in doc.tables[0]
+
+
+def test_skipped_elements_inside_paragraph_are_not_in_text():
+    doc = parse_jats(
+        _body(
+            b"<p>Uno <fn><p>NOTA</p></fn> due <supplementary-material>SUPPL</supplementary-material> tre "
+            b"<ref-list><ref>RIF</ref></ref-list> quattro.</p>"
+        )
+    )
+    assert doc.sections[0]["text"] == "Uno due tre quattro."
+
+
+def test_keywords_include_other_languages_without_duplicates_in_order():
+    doc = parse_jats(
+        b"<article><front><article-meta>"
+        b"<kwd-group><kwd>vino</kwd><kwd>azoto</kwd></kwd-group>"
+        b"<trans-abstract><kwd-group><kwd>wine</kwd><kwd>vino</kwd></kwd-group></trans-abstract>"
+        b'<kwd-group xml:lang="fr"><kwd>azote</kwd><kwd>azoto</kwd></kwd-group>'
+        b"</article-meta></front></article>"
+    )
+    assert doc.keywords == ["vino", "azoto", "wine", "azote"]

@@ -18,6 +18,9 @@ XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 _SKIPPED = {"back", "front", "ref-list", "supplementary-material", "fn-group", "ack", "title", "label"}
 _BLOCKS = {"p", "disp-quote", "def-item", "statement"}
 _FORMULAS = {"inline-formula", "disp-formula"}
+# Inside running text, what is skipped as a block is also kept out of the text. Labels and
+# titles stay (they can be part of a sentence); figures and tables go back to the reader.
+_EXCLUDED_IN_TEXT = (_SKIPPED - {"title", "label"}) | {"fn", "fig", "table-wrap"}
 
 
 @dataclass
@@ -46,8 +49,12 @@ def _squeeze(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _raw(element: ET.Element) -> str:
-    """Text of an element; formulas give their TeX when they have it."""
+def _raw(element: ET.Element, found: list[ET.Element] | None = None) -> str:
+    """Text of an element; formulas give their TeX when they have it.
+
+    Excluded descendants (figures, tables, notes, ...) add no text; they are appended to
+    `found`, in document order, when given. Their tail text stays.
+    """
     if _name(element) in _FORMULAS:
         tex = next((e for e in element.iter() if _name(e) == "tex-math"), None)
         if tex is not None:
@@ -55,13 +62,17 @@ def _raw(element: ET.Element) -> str:
         return "".join(element.itertext())
     parts = [element.text or ""]
     for child in element:
-        parts.append(_raw(child))
+        if _name(child) in _EXCLUDED_IN_TEXT:
+            if found is not None:
+                found.append(child)
+        else:
+            parts.append(_raw(child, found))
         parts.append(child.tail or "")
     return "".join(parts)
 
 
-def _text(element: ET.Element) -> str:
-    return _squeeze(_raw(element))
+def _text(element: ET.Element, found: list[ET.Element] | None = None) -> str:
+    return _squeeze(_raw(element, found))
 
 
 def _joined_children(element: ET.Element) -> str:
@@ -107,6 +118,13 @@ class _Reader:
         else:
             self.tables.append(markdown)
 
+    def special(self, element: ET.Element, blocks: list[str]) -> None:
+        """A figure or a table: same treatment wherever it sits."""
+        if _name(element) == "table-wrap":
+            self.table(element)
+        elif _name(element) == "fig" and (text := self.figure(element)) is not None:
+            blocks.append(text)
+
     def walk(self, container: ET.Element, blocks: list[str], nested: list[ET.Element]) -> None:
         """Collect the blocks directly in `container`; `sec` children are queued in `nested`."""
         for child in container:
@@ -115,14 +133,14 @@ class _Reader:
                 nested.append(child)
             elif name in _SKIPPED:
                 continue
-            elif name == "table-wrap":
-                self.table(child)
-            elif name == "fig":
-                if (text := self.figure(child)) is not None:
-                    blocks.append(text)
+            elif name in ("table-wrap", "fig"):
+                self.special(child, blocks)
             elif name == "list-item" or name in _BLOCKS or name in _FORMULAS:
-                if text := _text(child):
+                found: list[ET.Element] = []
+                if text := _text(child, found):
                     blocks.append(text)
+                for element in found:  # figures and tables met inside the running text
+                    self.special(element, blocks)
             else:
                 self.walk(child, blocks, nested)
 
@@ -165,7 +183,8 @@ def _parse(article: ET.Element) -> JatsDocument:
             (_text(t) for g in _children(meta, "title-group") for t in _children(g, "article-title")), ""
         )
         abstract = _abstract(meta)
-        keywords = [k for k in (_text(e) for e in meta.iter() if _name(e) == "kwd") if k]
+        # every language (the relevance filter needs them), once each, in document order
+        keywords = list(dict.fromkeys(k for k in (_text(e) for e in meta.iter() if _name(e) == "kwd") if k))
 
     reader = _Reader()
     if abstract:

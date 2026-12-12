@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd">
+<article xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/" article-type="research-article" xml:lang="en">
+ <front><article-meta>
+  <title-group><article-title>Test article on must nitrogen</article-title></title-group>
+  <permissions><license xlink:href="https://creativecommons.org/licenses/by/4.0/"><ali:license_ref>https://creativecommons.org/licenses/by/4.0/</ali:license_ref><license-p>Open access.</license-p></license></permissions>
+  <abstract><p>Short   abstract about
+   yeast assimilable nitrogen.</p></abstract>
+  <kwd-group><kwd>winemaking</kwd><kwd>nitrogen</kwd></kwd-group>
+ </article-meta></front>
+ <body>
+  <p>Opening paragraph without a section.</p>
+  <sec><title>Introduction</title><p>First paragraph with a citation <xref ref-type="bibr" rid="r1">[1]</xref>.</p></sec>
+  <sec><title>Results</title>
+   <sec><title>Kinetics</title>
+    <p>Fermentation ended after 12 d at 18 °C.</p>
+    <fig id="f1"><label>Figure 1</label><caption><p>CO2 release over time.</p></caption></fig>
+    <fig id="f2"><label>Figure 2</label><caption><p>Borrowed picture.</p></caption><permissions><license xlink:href="https://creativecommons.org/licenses/by-nc/4.0/"/></permissions></fig>
+    <table-wrap id="t1"><label>Table 1</label><caption><p>Doses tested.</p></caption>
+     <table><thead><tr><th>Dose</th><th>Outcome</th></tr></thead><tbody><tr><td>25 g/hL</td><td>complete</td></tr></tbody></table></table-wrap>
+   </sec>
+  </sec>
+ </body>
+ <back><ack><p>Acknowledgements that must not appear.</p></ack>
+  <ref-list><ref id="r1"><mixed-citation>Reference that must not appear.</mixed-citation></ref></ref-list></back>
+</article>

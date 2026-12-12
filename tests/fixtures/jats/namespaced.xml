@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns="http://jats.nlm.nih.gov" xmlns:ns2="http://www.w3.org/1999/xlink" dtd-version="1.1" xml:lang="fr" article-type="research-article">
+ <front><article-meta>
+  <title-group><article-title>Essai sur l'azote des mouts</article-title></title-group>
+  <abstract><p>Court resume.</p></abstract>
+  <kwd-group><kwd>vinification</kwd></kwd-group>
+ </article-meta></front>
+ <body>
+  <sec><title>Introduction</title><p>Premier paragraphe.</p></sec>
+  <sec><title>Resultats</title><p>Deuxieme paragraphe.</p>
+   <fig id="f9"><label>Figure 1</label><caption><p>Image empruntee.</p></caption><permissions><license ns2:href="https://creativecommons.org/licenses/by-nc/4.0/"/></permissions></fig>
+  </sec>
+ </body>
+ <back><ref-list><ref id="r1"><mixed-citation>Reference qui ne doit pas apparaitre.</mixed-citation></ref></ref-list></back>
+</article>

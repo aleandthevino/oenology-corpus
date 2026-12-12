@@ -1,14 +1,14 @@
 """Count open-access Europe PMC records by licence and estimate words per article."""
 
 import time
-import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable
 
 import httpx
 
-from oenocorpus.census.http import CensusError, SourceCount, get_json, get_text, today_iso
+from oenocorpus.census.http import CensusError, SourceCount, get_bytes, get_json, today_iso
 from oenocorpus.licenses import normalize_license
+from oenocorpus.xmlsafe import MAX_XML_BYTES, XmlError, parse_xml
 
 API = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 PAGE_SIZE = 1000
@@ -20,10 +20,10 @@ ENOLOGY_QUERY = (
 )
 
 
-def _body_words(xml_text: str) -> int | None:
+def _body_words(xml_data: bytes) -> int | None:
     try:
-        root = ET.fromstring(xml_text)
-    except ET.ParseError:
+        root = parse_xml(xml_data, MAX_XML_BYTES)
+    except XmlError:
         return None
     body = root.find(".//body")
     if body is None:
@@ -75,8 +75,15 @@ def count_query(
 
     words: list[int] = []
     for pmcid in pmcids:
-        xml_text = get_text(client, f"{API}/{pmcid}/fullTextXML", sleep=sleep, clock=clock)
-        n = _body_words(xml_text) if xml_text else None
+        try:
+            xml_data = get_bytes(
+                client, f"{API}/{pmcid}/fullTextXML", max_bytes=MAX_XML_BYTES,
+                sleep=sleep, clock=clock)
+        except CensusError as exc:
+            if f"oltre {MAX_XML_BYTES} byte" not in str(exc):
+                raise
+            continue  # a single oversized text is left out of the sample
+        n = _body_words(xml_data) if xml_data else None
         if n is not None:
             words.append(n)
 

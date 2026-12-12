@@ -2,23 +2,12 @@ import httpx
 import pytest
 import respx
 
-from oenocorpus.census import crossref, europepmc, http
+from oenocorpus.census import crossref, europepmc
 from oenocorpus.census.http import CensusError, get_json, make_client
 
 NOSLEEP = {"sleep": lambda s: None}
 CR = "https://api.crossref.org"
 EP = "https://www.ebi.ac.uk/europepmc/webservices/rest"
-
-
-@pytest.fixture(autouse=True)
-def _reset_throttle():
-    http._last_call.clear()
-
-
-@pytest.fixture
-def client():
-    with make_client("tester@example.com") as c:
-        yield c
 
 
 def journal(title="OENO One"):
@@ -266,3 +255,34 @@ def test_missing_mailto_env_raises(monkeypatch, value):
         monkeypatch.setenv("OENOCORPUS_MAILTO", value)
     with pytest.raises(CensusError):
         make_client()
+
+
+@respx.mock
+def test_europepmc_malformed_fulltext_is_skipped(client):
+    respx.get(f"{EP}/search").mock(side_effect=[
+        ep_page([{"pmcid": "PMC1", "license": "cc by"},
+                 {"pmcid": "PMC2", "license": "cc by"}], hit_count=2),
+        ep_page([]),
+    ])
+    respx.get(f"{EP}/PMC1/fullTextXML").mock(
+        return_value=httpx.Response(200, text="<article><body><p>rotto</body>"))
+    respx.get(f"{EP}/PMC2/fullTextXML").mock(return_value=httpx.Response(200, text=jats(100)))
+    r = europepmc.count_query(client, "epmc", "Europe PMC", "q", **NOSLEEP)
+    assert r.words_sampled == 100
+    assert r.sample_size == 1
+
+
+@respx.mock
+def test_europepmc_oversized_fulltext_is_skipped(client, monkeypatch):
+    monkeypatch.setattr(europepmc, "MAX_XML_BYTES", 50)
+    respx.get(f"{EP}/search").mock(side_effect=[
+        ep_page([{"pmcid": "PMC1", "license": "cc by"},
+                 {"pmcid": "PMC2", "license": "cc by"}], hit_count=2),
+        ep_page([]),
+    ])
+    respx.get(f"{EP}/PMC1/fullTextXML").mock(return_value=httpx.Response(200, text=jats(100)))
+    respx.get(f"{EP}/PMC2/fullTextXML").mock(
+        return_value=httpx.Response(200, text="<article><body><p>w w</p></body></article>"))
+    r = europepmc.count_query(client, "epmc", "Europe PMC", "q", **NOSLEEP)
+    assert r.words_sampled == 2
+    assert r.sample_size == 1

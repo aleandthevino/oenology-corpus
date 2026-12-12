@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!DOCTYPE a [
+<!ENTITY a "aaaa">
+<!ENTITY b "&a;&a;&a;&a;">
+<!ENTITY c "&b;&b;&b;&b;">
+]>
+<article><body><p>&c;&c;</p></body></article>

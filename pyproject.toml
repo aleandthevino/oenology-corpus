@@ -6,7 +6,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Alessandro Zanette" }]
-dependencies = ["jsonschema", "httpx"]
+dependencies = [
+    "jsonschema",
+    "httpx",
+    "defusedxml>=0.7.1",
+]
 
 [dependency-groups]
 dev = ["pytest", "respx"]

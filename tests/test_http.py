@@ -1,0 +1,169 @@
+from datetime import datetime, timezone
+
+import httpx
+import pytest
+import respx
+
+from oenocorpus.census import http
+from oenocorpus.census.http import (
+    CensusError,
+    HttpStatusError,
+    RobotsCache,
+    get_bytes,
+    get_json,
+    make_client,
+    parse_retry_after,
+)
+
+URL = "https://api.example.com/x"
+NOW = datetime(2026, 10, 21, 7, 28, 0, tzinfo=timezone.utc)
+
+
+def nosleep(s):
+    pass
+
+
+def long_waits(waits):
+    """Waits caused by retries (the throttle's sub-second pauses are left out)."""
+    return [w for w in waits if w >= 1]
+
+
+@respx.mock
+def test_retry_after_seconds_is_respected(client):
+    respx.get(URL).mock(side_effect=[
+        httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200, json={})])
+    waits = []
+    get_json(client, URL, {}, sleep=waits.append)
+    assert long_waits(waits) == [7]
+
+
+@respx.mock
+def test_retry_after_shorter_than_backoff_keeps_backoff(client):
+    respx.get(URL).mock(side_effect=[
+        httpx.Response(503, headers={"Retry-After": "1"}), httpx.Response(200, json={})])
+    waits = []
+    get_json(client, URL, {}, sleep=waits.append)
+    assert long_waits(waits) == [2]
+
+
+def test_retry_after_http_date():
+    assert parse_retry_after("Wed, 21 Oct 2026 07:28:30 GMT", now=NOW) == 30
+
+
+def test_retry_after_in_the_past_is_zero():
+    assert parse_retry_after("Wed, 21 Oct 2026 07:20:00 GMT", now=NOW) == 0
+
+
+def test_retry_after_garbage_is_none():
+    assert parse_retry_after("domani", now=NOW) is None
+    assert parse_retry_after(None, now=NOW) is None
+
+
+@respx.mock
+def test_retry_after_too_long_raises_at_once(client):
+    route = respx.get(URL).mock(
+        return_value=httpx.Response(429, headers={"Retry-After": "3600"}))
+    with pytest.raises(CensusError, match="3600"):
+        get_json(client, URL, {}, sleep=nosleep)
+    assert route.call_count == 1
+
+
+@respx.mock
+def test_403_raises_http_status_error_with_status(client):
+    respx.get(URL).mock(return_value=httpx.Response(403))
+    with pytest.raises(HttpStatusError) as e:
+        get_json(client, URL, {}, sleep=nosleep)
+    assert e.value.status == 403
+    assert isinstance(e.value, CensusError)
+
+
+@respx.mock
+def test_get_bytes_stops_over_limit(client):
+    respx.get(URL).mock(return_value=httpx.Response(200, content=b"x" * 2000))
+    with pytest.raises(CensusError, match="oltre 1000 byte"):
+        get_bytes(client, URL, max_bytes=1000, sleep=nosleep)
+
+
+@respx.mock
+def test_get_bytes_returns_body(client):
+    respx.get(URL).mock(return_value=httpx.Response(200, content=b"abc"))
+    assert get_bytes(client, URL, max_bytes=1000, sleep=nosleep) == b"abc"
+
+
+@respx.mock
+def test_get_bytes_404_is_none(client):
+    respx.get(URL).mock(return_value=httpx.Response(404))
+    assert get_bytes(client, URL, max_bytes=10, sleep=nosleep) is None
+
+
+def test_user_agent_agent_name():
+    with make_client("tester@example.com", agent="oenocorpus-collect") as c:
+        assert c.headers["User-Agent"] == "oenocorpus-collect (mailto:tester@example.com)"
+
+
+def test_client_timeout_default_and_override():
+    with make_client("tester@example.com") as c:
+        assert c.timeout == httpx.Timeout(90.0)
+    with make_client("tester@example.com", timeout=12.0) as c:
+        assert c.timeout == httpx.Timeout(12.0)
+
+
+def test_ipv4_env_builds_transport_with_local_address(monkeypatch):
+    seen = []
+    real = httpx.HTTPTransport
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("local_address"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(http.httpx, "HTTPTransport", spy)
+    monkeypatch.delenv("OENOCORPUS_IPV4", raising=False)
+    make_client("tester@example.com").close()
+    assert seen == []
+    monkeypatch.setenv("OENOCORPUS_IPV4", "1")
+    make_client("tester@example.com").close()
+    assert seen == ["0.0.0.0"]
+    make_client("tester@example.com", ipv4_only=True).close()
+    assert seen == ["0.0.0.0", "0.0.0.0"]
+
+
+ROBOTS = "https://site.example.com/robots.txt"
+
+
+@respx.mock
+def test_robots_disallow(client):
+    respx.get(ROBOTS).mock(return_value=httpx.Response(
+        200, text="User-agent: *\nDisallow: /article/\n"))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    assert robots.allowed("https://site.example.com/article/1") is False
+    assert robots.allowed("https://site.example.com/about") is True
+
+
+@respx.mock
+def test_robots_404_allows_all(client):
+    respx.get(ROBOTS).mock(return_value=httpx.Response(404))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    assert robots.allowed("https://site.example.com/article/1") is True
+
+
+@respx.mock
+def test_robots_other_4xx_allows_all(client):
+    respx.get(ROBOTS).mock(return_value=httpx.Response(403))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    assert robots.allowed("https://site.example.com/article/1") is True
+
+
+@respx.mock
+def test_robots_5xx_disallows_all(client):
+    respx.get(ROBOTS).mock(return_value=httpx.Response(503))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    assert robots.allowed("https://site.example.com/about") is False
+
+
+@respx.mock
+def test_robots_read_once_per_host(client):
+    route = respx.get(ROBOTS).mock(return_value=httpx.Response(200, text="User-agent: *\n"))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    robots.allowed("https://site.example.com/a")
+    robots.allowed("https://site.example.com/b")
+    assert route.call_count == 1

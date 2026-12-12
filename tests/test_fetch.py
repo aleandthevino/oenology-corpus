@@ -211,11 +211,37 @@ def test_nothing_anywhere_note(client):
 @R
 def test_xml_not_jats(client):
     mock_search()
-    R.get(XML_URL).mock(return_value=xml(b"<html><body>x</body></html>"))
+    R.get(XML_URL).mock(return_value=xml(b"<feed><entry>x</entry></feed>"))
     r = fetch_text(client, cand(), make_robots(client), **NOSLEEP)
     assert r.status == "no-channel"
     assert "XML dichiarato in Crossref ma non JATS" in r.note
     assert any(a.outcome == "non JATS" for a in r.attempts)
+
+
+@pytest.mark.parametrize("body", [
+    b"<!DOCTYPE html><html><body>x</body></html>",
+    b"\xef\xbb\xbf  \n<HTML lang='en'><body><br>x</body></HTML>",
+    b"<!doctype HTML PUBLIC 'x'><title>t</title><p>non chiuso",
+])
+@R
+def test_xml_link_answering_html_is_not_jats(client, body):
+    mock_search()
+    R.get(XML_URL).mock(return_value=xml(body))
+    r = fetch_text(client, cand(), make_robots(client), **NOSLEEP)
+    assert r.status == "no-channel"
+    assert r.note == fetch.NOTE_NOT_JATS
+    assert [a.outcome for a in r.attempts if a.channel == "crossref-xml"] == ["non JATS (HTML)"]
+
+
+@R
+def test_html_link_then_next_xml_link_is_tried(client):
+    mock_search()
+    other = "https://journal.example.org/files/b.xml"
+    R.get(XML_URL).mock(return_value=xml(b"<html><body>x</body></html>"))
+    R.get(other).mock(return_value=xml(ARTICLE))
+    links = [xml_link, {**xml_link, "url": other}]
+    r = fetch_text(client, cand(links=links), make_robots(client), **NOSLEEP)
+    assert (r.status, r.url) == ("ok", other)
 
 
 @R
@@ -485,6 +511,16 @@ def test_probe_report_fields(client, tmp_path):
     ok = next(d for d in report["documents"] if d["status"] == "ok")
     assert ok["document_license"] == "CC-BY-4.0" and ok["has_body"] is True
     assert ok["sections"] > 0 and ok["words"] > 0
+
+
+@R
+def test_probe_leaves_real_state_untouched(client, tmp_path):
+    setup_listing(tmp_path, EP, [epmc_cand()])
+    R.get(f"{EPMC}/PMC123/fullTextXML").mock(return_value=xml(ARTICLE))
+    mock_robots()
+    probe_collection(client, EP, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    real = fetch.state_path(tmp_path, EP.collection)
+    assert not real.exists() or real.read_bytes() == b""
 
 
 @R

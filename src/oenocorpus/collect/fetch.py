@@ -180,6 +180,12 @@ def _kind(content_type: str | None) -> str:
     return "other"
 
 
+def _looks_like_html(body: bytes) -> bool:
+    """A page answered where XML was declared: it opens with a doctype or an html element."""
+    head = body[:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    return head.startswith((b"<!doctype html", b"<html"))
+
+
 def fetch_text(client: httpx.Client, cand: Candidate, robots: RobotsCache, *,
                sleep: Sleep = time.sleep, clock: Clock = time.monotonic) -> TextResult:
     attempts: list[Attempt] = []
@@ -222,6 +228,10 @@ def fetch_text(client: httpx.Client, cand: Candidate, robots: RobotsCache, *,
                     continue
                 if body is None:
                     attempts.append(Attempt("crossref-xml", link_url, "404"))
+                    continue
+                if _looks_like_html(body):
+                    attempts.append(Attempt("crossref-xml", link_url, "non JATS (HTML)"))
+                    add(NOTE_NOT_JATS)
                     continue
                 try:
                     root = parse_xml(body, MAX_XML_BYTES)

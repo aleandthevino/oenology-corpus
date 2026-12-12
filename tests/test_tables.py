@@ -1,4 +1,5 @@
 import re
+import time
 from pathlib import Path
 
 from oenocorpus.collect.tables import table_to_markdown
@@ -69,3 +70,22 @@ def test_bad_span_values_count_as_one():
     assert table_to_markdown(element) == (
         "|  |  |\n|---|---|\n| a | b |\n| c | d |"
     )
+
+
+def test_huge_spans_are_capped():
+    element = parse_xml(
+        b'<table-wrap><table><tbody><tr><td colspan="100000000">a</td></tr>'
+        b'<tr><td rowspan="100000000">b</td></tr><tr><td>c</td></tr></tbody></table></table-wrap>'
+    )
+    start = time.perf_counter()
+    result = table_to_markdown(element)
+    assert time.perf_counter() - start < 1
+    assert max(cell_count(line) for line in result.splitlines() if line.startswith("|")) <= 100
+
+
+def test_caption_children_joined_with_space():
+    element = parse_xml(
+        b"<table-wrap><label>T</label><caption><title>A</title><p>B</p></caption>"
+        b"<table><tbody><tr><td>x</td></tr></tbody></table></table-wrap>"
+    )
+    assert table_to_markdown(element).startswith("T. A B\n\n")

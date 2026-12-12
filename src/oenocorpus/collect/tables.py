@@ -12,9 +12,12 @@ def _squash(element: ET.Element) -> str:
     return re.sub(r"\s+", " ", "".join(element.itertext())).strip()
 
 
+MAX_SPAN = 100  # colspan/rowspan come from untrusted XML: cap them
+
+
 def _span(value: str | None) -> int:
     try:
-        return max(int(value), 1) if value is not None else 1
+        return min(max(int(value), 1), MAX_SPAN) if value is not None else 1
     except ValueError:
         return 1
 
@@ -98,7 +101,11 @@ def table_to_markdown(table_wrap: ET.Element) -> str | None:
 
     parts = []
     label = next((_squash(e) for e in table_wrap if _name(e) == "label"), "")
-    caption = next((_squash(e) for e in table_wrap if _name(e) == "caption"), "")
+    caption_el = next((e for e in table_wrap if _name(e) == "caption"), None)
+    caption = ""
+    if caption_el is not None:
+        parts_text = [t for t in (_squash(part) for part in caption_el) if t]
+        caption = " ".join(parts_text) if parts_text else _squash(caption_el)
     title = ". ".join(p for p in (label, caption) if p)
     if title:
         parts.append(title)

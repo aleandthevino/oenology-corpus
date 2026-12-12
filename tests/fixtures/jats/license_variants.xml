@@ -1,0 +1,19 @@
+<article xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+  <front>
+    <article-meta>
+      <permissions>
+        <copyright-statement>Test Authors</copyright-statement>
+        <license><ali:license_ref>https://creativecommons.org/licenses/by/4.0/</ali:license_ref></license>
+        <license xlink:href="https://creativecommons.org/licenses/by-nc/4.0/"/>
+        <license><license-p>Creative Commons Attribution 4.0 International</license-p></license>
+      </permissions>
+    </article-meta>
+  </front>
+  <body>
+    <fig id="f1">
+      <permissions>
+        <license xlink:href="https://example.com/all-rights"/>
+      </permissions>
+    </fig>
+  </body>
+</article>

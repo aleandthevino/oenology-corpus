@@ -13,12 +13,35 @@ API = "https://api.crossref.org"
 ROWS = 1000
 
 
-def _license_of(item: dict) -> str:
+def license_url(item: dict) -> str | None:
+    """URL of the version-of-record licence, else of the first one; None when the item declares none."""
     licenses = item.get("license") or []
     if not licenses:
-        return "unknown"
+        return None
     chosen = next((x for x in licenses if x.get("content-version") == "vor"), licenses[0])
-    return normalize_license(chosen.get("URL"))
+    return chosen.get("URL")
+
+
+def _license_of(item: dict) -> str:
+    if not item.get("license"):
+        return "unknown"
+    return normalize_license(license_url(item))
+
+
+def check_journal_title(
+    client: httpx.Client,
+    issn: str,
+    expected_title: str,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> str:
+    """The title Crossref holds for the ISSN; CensusError if it does not contain `expected_title`."""
+    journal = get_json(client, f"{API}/journals/{issn}", {}, sleep=sleep, clock=clock)
+    found = (journal.get("message") or {}).get("title") or ""
+    if expected_title.lower() not in found.lower():
+        raise CensusError(f"ISSN {issn}: expected title {expected_title!r}, found {found!r}")
+    return found
 
 
 def count_journal(
@@ -31,10 +54,7 @@ def count_journal(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> SourceCount:
-    journal = get_json(client, f"{API}/journals/{issn}", {}, sleep=sleep, clock=clock)
-    found = (journal.get("message") or {}).get("title") or ""
-    if expected_title.lower() not in found.lower():
-        raise CensusError(f"ISSN {issn}: expected title {expected_title!r}, found {found!r}")
+    found = check_journal_title(client, issn, expected_title, sleep=sleep, clock=clock)
 
     params: dict = {"rows": ROWS, "cursor": "*", "select": "DOI,license,title,issued"}
     if from_year is not None:

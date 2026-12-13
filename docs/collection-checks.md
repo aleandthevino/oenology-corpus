@@ -161,3 +161,30 @@ Dieci esclusi (`sample mdpi-fermentation --n 10 --status excluded`), giudicati d
 Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 1 di vino di mirtillo; 1 di batteri isolati da sottoprodotti di cantina, studiati per altro. Sotto la soglia di R4: il filtro passa.
 
 Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO. Le pagine degli articoli non sono state aperte in questa esecuzione; il motivo scritto viene dai metadati di Crossref (un solo link, di tipo non dichiarato).
+
+## Beverages (MDPI)
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito B: 0 documenti su 5 scaricati, tutti senza canale (un solo link in Crossref, di tipo non dichiarato). Dettaglio in `docs/probes/mdpi-beverages.json`.
+
+OAI-PMH (regola R1): NON VERIFICATO in questa esecuzione.
+
+### Raccolta intera (13/12/2026)
+
+1.099 articoli elencati da Crossref, 1.098 con abstract. Europe PMC per ISSN: 1 articolo con testo completo (10.3390/beverages10020033, sul consumo di bevande e la salute), escluso dal filtro perché non parla di vino.
+
+| Esito | Documenti |
+|---|---:|
+| Esclusi per pertinenza | 728 |
+| Esclusi come avvisi editoriali | 1 |
+| Nel registro come solo riferimento (nessun canale ufficiale con testo) | 370 |
+| Nel corpus | 0 |
+
+### Controllo a campione (regole R3 e R4, 13/12/2026)
+
+Dieci esclusi (`sample mdpi-beverages --n 10 --status excluded`), giudicati dal titolo: 0 su 10 parlano di vino. Sono kombucha, succhi, kefir, dolcificanti, distillati.
+
+Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 2 no (mosto di platano, bevande tradizionali nigeriane). Sotto la soglia di R4: il filtro passa.
+
+Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO in questa esecuzione.

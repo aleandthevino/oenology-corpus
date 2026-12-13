@@ -11,14 +11,15 @@ Ogni numero viene dai file del repo; il rapporto si rigenera con `uv run python 
 | OENO One | 1.967 | 1.760 | 345 | 342 | 3 | 131 | 1.266 | 1 | 17 | 207 | 0 | 0 | 0 | 2.606.669 | 15,9 | 2026-12-13 |
 | IVES Technical Reviews, vine and wine | sospesa: criterio di pertinenza da rivedere e metadati JATS inaffidabili (titolo e lingua), vedi docs/collection-checks.md | | | | | | | | | | | | | | | |
 | Fermentation (MDPI) | 4.487 | 487 | 0 | 0 | 0 | 0 | 487 | 0 | 0 | 3.986 | 0 | 14 | 0 | 0 | 0,0 | 2026-12-13 |
-| Beverages (MDPI) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
+| Beverages (MDPI) | 1.099 | 370 | 0 | 0 | 0 | 0 | 370 | 0 | 0 | 728 | 0 | 1 | 0 | 0 | 0,0 | 2026-12-13 |
 | Europe PMC open access, enology | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
-| **Totale** | 6.454 | 2.247 | 345 | 342 | 3 | 131 | 1.753 | 1 | 17 | 4.193 | 0 | 14 | 0 | 2.606.669 | 15,9 |  |
+| **Totale** | 7.553 | 2.617 | 345 | 342 | 3 | 131 | 2.123 | 1 | 17 | 4.921 | 0 | 15 | 0 | 2.606.669 | 15,9 |  |
 
 Query di elenco:
 
 - OENO One: `issn:2494-1271`
 - Fermentation (MDPI): `issn:2311-5637`
+- Beverages (MDPI): `issn:2306-5710`
 
 ## Discordanze di licenza
 
@@ -51,6 +52,18 @@ Data 2026-12-13, seed 20261212.
 | 10.20870/ives-tr.2022.5384 | no-channel |  | solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito |
 | 10.20870/ives-tr.2020.3960 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
 | 10.20870/ives-tr.2021.4554 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
+
+### `mdpi-beverages`
+
+Data 2026-12-13, seed 20261212.
+
+| Documento | Stato | Canale | Nota |
+|---|---|---|---|
+| 10.3390/beverages12080088 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/beverages12110128 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/beverages12090106 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/beverages10040122 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/beverages11030078 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
 
 ### `mdpi-fermentation`
 
@@ -241,3 +254,30 @@ Dieci esclusi (`sample mdpi-fermentation --n 10 --status excluded`), giudicati d
 Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 1 di vino di mirtillo; 1 di batteri isolati da sottoprodotti di cantina, studiati per altro. Sotto la soglia di R4: il filtro passa.
 
 Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO. Le pagine degli articoli non sono state aperte in questa esecuzione; il motivo scritto viene dai metadati di Crossref (un solo link, di tipo non dichiarato).
+
+## Beverages (MDPI)
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito B: 0 documenti su 5 scaricati, tutti senza canale (un solo link in Crossref, di tipo non dichiarato). Dettaglio in `docs/probes/mdpi-beverages.json`.
+
+OAI-PMH (regola R1): NON VERIFICATO in questa esecuzione.
+
+### Raccolta intera (13/12/2026)
+
+1.099 articoli elencati da Crossref, 1.098 con abstract. Europe PMC per ISSN: 1 articolo con testo completo (10.3390/beverages10020033, sul consumo di bevande e la salute), escluso dal filtro perché non parla di vino.
+
+| Esito | Documenti |
+|---|---:|
+| Esclusi per pertinenza | 728 |
+| Esclusi come avvisi editoriali | 1 |
+| Nel registro come solo riferimento (nessun canale ufficiale con testo) | 370 |
+| Nel corpus | 0 |
+
+### Controllo a campione (regole R3 e R4, 13/12/2026)
+
+Dieci esclusi (`sample mdpi-beverages --n 10 --status excluded`), giudicati dal titolo: 0 su 10 parlano di vino. Sono kombucha, succhi, kefir, dolcificanti, distillati.
+
+Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 2 no (mosto di platano, bevande tradizionali nigeriane). Sotto la soglia di R4: il filtro passa.
+
+Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO in questa esecuzione.

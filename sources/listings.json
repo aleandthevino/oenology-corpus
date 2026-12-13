@@ -11,5 +11,10 @@
   "query": "issn:2311-5637",
   "retrieved": "2026-12-13",
   "listed": 4487
+ },
+ "mdpi-beverages": {
+  "query": "issn:2306-5710",
+  "retrieved": "2026-12-13",
+  "listed": 1099
  }
 }

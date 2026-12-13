@@ -1,0 +1,137 @@
+{
+  "collection": "mdpi-beverages",
+  "date": "2026-12-13",
+  "seed": 20261212,
+  "n": 5,
+  "listed": 1099,
+  "documents": [
+    {
+      "source_id": "10.3390/beverages12080088",
+      "doi": "10.3390/beverages12080088",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.3390/beverages12110128",
+      "doi": "10.3390/beverages12110128",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.3390/beverages12090106",
+      "doi": "10.3390/beverages12090106",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.3390/beverages10040122",
+      "doi": "10.3390/beverages10040122",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.3390/beverages11030078",
+      "doi": "10.3390/beverages11030078",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    }
+  ],
+  "summary": {
+    "no-channel": 5
+  }
+}

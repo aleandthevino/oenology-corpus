@@ -174,10 +174,12 @@ def _stat_row(s: CollectionStats) -> str:
 
 def _totals_row(stats: list[CollectionStats]) -> str:
     live = [s for s in stats if s.held is None]
-    cells = ["**Totale**", *(num(sum(n)) for n in zip(*(
+    columns = [
         (s.listed, s.registry, s.corpus, s.license_from_page, s.license_from_jats, s.license, s.no_channel,
          s.no_body, s.failed, s.relevance, s.duplicates, s.other_excluded, s.not_attempted, s.words)
-        for s in live)) or [()] * 14), mb(sum(s.bytes for s in live)), ""]
+        for s in live]
+    totals = [sum(column) for column in zip(*columns)] if columns else [0] * 14
+    cells = ["**Totale**", *(num(n) for n in totals), mb(sum(s.bytes for s in live)), ""]
     return "| " + " | ".join(cells) + " |"
 
 

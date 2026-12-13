@@ -173,6 +173,24 @@ def test_checks_included_or_placeholder(tmp_path):
     assert "Controllato a mano: tutto in ordine." in text and "Non ancora eseguiti." not in text
 
 
+def test_totals_row_with_all_sources_held(tmp_path):
+    _setup(tmp_path, listings={"oeno-one": {"held": "a"}, "mdpi-beverages": {"held": "b"}})
+    text = render_collection_report(collect_stats(tmp_path), {}, None)
+    lines = text.splitlines()
+    header = next(line for line in lines if line.startswith("| Fonte |"))
+    totals = next(line for line in lines if line.startswith("| **Totale**"))
+    assert totals.count("|") == header.count("|")
+    cells = [c.strip() for c in totals.strip("|").split("|")]
+    assert cells[1:15] == ["0"] * 14 and cells[15] == "0,0"
+
+
+def test_unexpected_text_status_is_incoherent(tmp_path):
+    _setup(tmp_path, listings=ONE)
+    _jsonl(tmp_path / "sources/registry.jsonl", [_row("a", status="strano")])
+    assert write_report(tmp_path) == 1
+    assert "## Incoerenze" in _text(tmp_path)
+
+
 def test_mb_italian_format():
     assert mb(1572864) == "1,5"
     assert mb(0) == "0,0"

@@ -128,6 +128,35 @@ def test_journal_doc_found_in_europepmc_by_doi(client):
 
 
 @R
+def test_checked_without_pmcid_skips_epmc_search(client):
+    search = mock_search()
+    R.get(XML_URL).mock(return_value=xml(ARTICLE))
+    r = fetch_text(client, cand(epmc_checked=True), make_robots(client), **NOSLEEP)
+    assert (r.status, r.channel, r.url, r.pmcid) == ("ok", "crossref-xml", XML_URL, None)
+    assert search.call_count == 0
+    first = r.attempts[0]
+    assert (first.channel, first.outcome) == ("europepmc", "non in Europe PMC (elenco per ISSN)")
+    assert first.url == f"{EPMC}/search"
+
+
+@R
+def test_checked_with_pmcid_goes_straight_to_fulltext(client):
+    search = mock_search()
+    route = R.get(f"{EPMC}/PMC8/fullTextXML").mock(return_value=xml(ARTICLE))
+    r = fetch_text(client, cand(epmc_checked=True, pmcid="PMC8"), make_robots(client), **NOSLEEP)
+    assert (r.status, r.channel, r.pmcid) == ("ok", "europepmc", "PMC8")
+    assert route.call_count == 1 and search.call_count == 0
+
+
+@R
+def test_unchecked_without_pmcid_searches_by_doi(client):
+    search = mock_search()
+    R.get(XML_URL).mock(return_value=xml(ARTICLE))
+    r = fetch_text(client, cand(epmc_checked=False), make_robots(client), **NOSLEEP)
+    assert r.channel == "crossref-xml" and search.call_count == 1
+
+
+@R
 def test_not_in_epmc_then_crossref_xml(client):
     mock_search()
     R.get(XML_URL).mock(return_value=xml(ARTICLE))
@@ -468,6 +497,8 @@ def test_missing_listing_is_made_and_saved(client, tmp_path):
         return_value=httpx.Response(200, json={"message": {"title": "OENO One"}}))
     R.get("https://api.crossref.org/journals/2494-1271/works").mock(
         return_value=httpx.Response(200, json={"message": {"items": [], "total-results": 0}}))
+    R.get(f"{EPMC}/search").mock(
+        return_value=httpx.Response(200, json={"hitCount": 0, "resultList": {"result": []}}))
     result = fetch_collection(client, OENO, tmp_path, TERMS, **NOSLEEP)
     assert isinstance(result, Counter)
     assert (tmp_path / "listing" / "oeno-one.json").exists()

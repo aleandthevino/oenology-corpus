@@ -50,13 +50,14 @@ class Candidate:
     work_type: str
     is_preprint: bool
     page_url: str | None = None
+    epmc_checked: bool = False  # True: the pmcid (or its absence) comes from one Europe PMC search per ISSN
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "Candidate":
-        return cls(**d)  # a dict saved before page_url existed falls back to the default None
+        return cls(**d)  # a dict saved before page_url / epmc_checked existed falls back to the defaults
 
 
 @dataclass
@@ -161,7 +162,49 @@ def list_crossref(
         params = {**params, "cursor": cursor}
     if len(candidates) != expected:
         raise CensusError(f"ISSN {issn}: collected {len(candidates)} records, server declares {expected}")
+    pmcids = epmc_pmcids_by_issn(client, issn, sleep=sleep, clock=clock)
+    for cand in candidates:
+        cand.epmc_checked = True
+        cand.pmcid = pmcids.get(normalize_doi(cand.doi)) if cand.doi else None
     return Listing(cfg.collection, f"issn:{issn}", retrieved or today_iso(), candidates)
+
+
+def epmc_pmcids_by_issn(
+    client: httpx.Client,
+    issn: str,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> dict[str, str]:
+    """`{normalized DOI: PMCID}` of the journal's records that Europe PMC holds in full text, in one search."""
+    params: dict = {
+        "query": f'ISSN:"{issn}" AND IN_EPMC:y',
+        "format": "json",
+        "resultType": "lite",
+        "pageSize": PAGE_SIZE,
+        "cursorMark": "*",
+    }
+    found: dict[str, str] = {}
+    collected = 0
+    expected: int | None = None
+    while True:
+        data = get_json(client, f"{EUROPEPMC_API}/search", params, sleep=sleep, clock=clock)
+        if expected is None:
+            expected = data.get("hitCount")
+        records = (data.get("resultList") or {}).get("result") or []
+        if not records:
+            break
+        collected += len(records)
+        for record in records:
+            if record.get("doi") and record.get("pmcid"):
+                found[normalize_doi(record["doi"])] = record["pmcid"]
+        next_cursor = data.get("nextCursorMark")
+        if not next_cursor or next_cursor == params["cursorMark"]:
+            break
+        params = {**params, "cursorMark": next_cursor}
+    if collected != expected:
+        raise CensusError(f"ISSN {issn}: Europe PMC collected {collected} records, server declares {expected}")
+    return found
 
 
 def _europepmc_source_id(record: dict) -> str:

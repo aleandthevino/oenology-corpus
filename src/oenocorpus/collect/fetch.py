@@ -143,6 +143,9 @@ def _epmc_pmcid(client: httpx.Client, cand: Candidate, attempts: list[Attempt], 
     if not cand.doi:
         return None
     url = f"{EPMC}/search"
+    if cand.epmc_checked:  # the listing already searched Europe PMC once for the whole journal
+        attempts.append(Attempt("europepmc", url, "non in Europe PMC (elenco per ISSN)"))
+        return None
     data = get_json(client, url, {"query": f'DOI:"{cand.doi}"', "format": "json", "resultType": "lite"},
                     sleep=sleep, clock=clock)
     for record in (data.get("resultList") or {}).get("result") or []:

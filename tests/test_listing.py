@@ -10,6 +10,7 @@ from oenocorpus.collect.listing import (
     Listing,
     list_candidates,
     list_crossref,
+    epmc_pmcids_by_issn,
     list_europepmc,
     strip_markup,
 )
@@ -37,8 +38,9 @@ def works(items, cursor="next", total=0):
         "message": {"items": items, "next-cursor": cursor, "total-results": total}})
 
 
-def mock_crossref(items):
+def mock_crossref(items, epmc_records=()):
     respx.get(f"{CR}/journals/2494-1271").mock(return_value=journal())
+    respx.get(f"{EP}/search").mock(side_effect=[ep_page(list(epmc_records)), ep_page([])])
     return respx.get(f"{CR}/journals/2494-1271/works").mock(
         side_effect=[works(items, total=len(items)), works([])])
 
@@ -280,11 +282,15 @@ def make_candidate(**kw):
 
 
 def test_candidate_roundtrip():
-    for c in (make_candidate(), make_candidate(page_url="https://journal.example.org/a")):
+    for c in (make_candidate(), make_candidate(page_url="https://journal.example.org/a"),
+              make_candidate(epmc_checked=True)):
         assert Candidate.from_dict(c.to_dict()) == c
+    assert make_candidate(epmc_checked=True).to_dict()["epmc_checked"] is True
     old = make_candidate().to_dict()
     del old["page_url"]
+    del old["epmc_checked"]
     assert Candidate.from_dict(old).page_url is None
+    assert Candidate.from_dict(old).epmc_checked is False
 
 
 def test_listing_roundtrip():
@@ -294,6 +300,7 @@ def test_listing_roundtrip():
     old = listing.to_dict()
     for cand in old["candidates"]:
         del cand["page_url"]
+        del cand["epmc_checked"]
     assert all(c.page_url is None for c in Listing.from_dict(old).candidates)
 
 
@@ -305,6 +312,73 @@ def test_listing_roundtrip():
 ])
 def test_strip_markup(raw, expected):
     assert strip_markup(raw) == expected
+
+
+# ---- Europe PMC once per ISSN ----
+
+@respx.mock
+def test_epmc_pmcids_by_issn_two_pages(client):
+    route = respx.get(f"{EP}/search").mock(side_effect=[
+        httpx.Response(200, json={"hitCount": 3, "nextCursorMark": "c2", "resultList": {"result": [
+            {"id": "1", "doi": "10.1000/ABC.1", "pmcid": "PMC1"},
+            {"id": "2", "pmcid": "PMC2"},  # no DOI: collected but not mapped
+        ]}}),
+        httpx.Response(200, json={"hitCount": 3, "nextCursorMark": "c3", "resultList": {"result": [
+            {"id": "3", "doi": "10.1000/def.2", "pmcid": "PMC3"},
+        ]}}),
+        ep_page([]),
+    ])
+    assert epmc_pmcids_by_issn(client, "2494-1271", **NOSLEEP) == {
+        "10.1000/abc.1": "PMC1", "10.1000/def.2": "PMC3"}
+    first = route.calls[0].request.url.params
+    assert "2494-1271" in first["query"] and "IN_EPMC:y" in first["query"]
+    assert first["format"] == "json" and first["resultType"] == "lite"
+    assert first["pageSize"] == "1000" and first["cursorMark"] == "*"
+    assert route.calls[1].request.url.params["cursorMark"] == "c2"
+
+
+@respx.mock
+def test_epmc_pmcids_by_issn_hitcount_mismatch_raises(client):
+    respx.get(f"{EP}/search").mock(side_effect=[
+        ep_page([{"id": "1", "doi": "10.1000/a", "pmcid": "PMC1"}], hit_count=4), ep_page([])])
+    with pytest.raises(CensusError, match="declares 4"):
+        epmc_pmcids_by_issn(client, "2494-1271", **NOSLEEP)
+
+
+@respx.mock
+def test_epmc_pmcids_by_issn_empty(client):
+    respx.get(f"{EP}/search").mock(side_effect=[ep_page([])])
+    assert epmc_pmcids_by_issn(client, "2494-1271", **NOSLEEP) == {}
+
+
+@respx.mock
+def test_crossref_listing_sets_pmcid_from_issn_search(client):
+    mock_crossref(
+        [{"DOI": "10.1000/ABC.1", "type": "journal-article"},
+         {"DOI": "10.1000/other", "type": "journal-article"}],
+        epmc_records=[{"id": "1", "doi": "10.1000/abc.1", "pmcid": "PMC1"}])
+    first, second = list_crossref(client, CR_CFG, **NOSLEEP).candidates
+    assert first.pmcid == "PMC1"
+    assert second.pmcid is None
+    assert first.epmc_checked is True and second.epmc_checked is True
+
+
+@respx.mock
+def test_crossref_listing_epmc_search_failure_gives_no_listing(client):
+    respx.get(f"{CR}/journals/2494-1271").mock(return_value=journal())
+    respx.get(f"{CR}/journals/2494-1271/works").mock(side_effect=[
+        works([{"DOI": "10.1000/a", "type": "journal-article"}], total=1), works([])])
+    respx.get(f"{EP}/search").mock(side_effect=[
+        ep_page([{"id": "1", "doi": "10.1000/x", "pmcid": "PMC1"}], hit_count=9), ep_page([])])
+    with pytest.raises(CensusError, match="declares 9"):
+        list_crossref(client, CR_CFG, **NOSLEEP)
+
+
+@respx.mock
+def test_europepmc_listing_leaves_epmc_checked_false(client):
+    mock_europepmc([{"id": "1", "source": "MED", "pmcid": "PMC1"}])
+    (c,) = list_europepmc(client, EP_CFG, **NOSLEEP).candidates
+    assert c.epmc_checked is False
 
 
 @respx.mock

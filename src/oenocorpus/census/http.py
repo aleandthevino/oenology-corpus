@@ -16,6 +16,7 @@ MAX_REQUESTS_PER_SECOND = 5
 RETRY_WAITS = (2, 4, 8)
 MAX_RETRY_AFTER = 120  # seconds: a longer request fails the document, to be retried later
 MAX_ROBOTS_BYTES = 512 * 1024
+_BODY_ENCODING_HEADERS = frozenset({"content-encoding", "content-length", "transfer-encoding"})
 
 # Last request time per host (the "service"), for the rate limit.
 _last_call: dict[str, float] = {}
@@ -111,14 +112,21 @@ def _fetch(client: httpx.Client, url: str, params: dict, max_bytes: int | None) 
     if max_bytes is None:
         return client.get(url, params=params)
     with client.stream("GET", url, params=params) as response:
+        headers = _without_body_encoding(response.headers)
         if response.status_code >= 400:
-            return httpx.Response(response.status_code, headers=response.headers)
+            return httpx.Response(response.status_code, headers=headers)
         body = bytearray()
-        for chunk in response.iter_bytes():
+        for chunk in response.iter_bytes():  # already decoded: the limit counts decompressed bytes
             body += chunk
             if len(body) > max_bytes:
                 raise ResponseTooLargeError(f"{url}: risposta oltre {max_bytes} byte")
-        return httpx.Response(response.status_code, headers=response.headers, content=bytes(body))
+        return httpx.Response(response.status_code, headers=headers, content=bytes(body))
+
+
+def _without_body_encoding(headers: httpx.Headers) -> httpx.Headers:
+    """Headers minus those describing the original (encoded) body, which no longer matches the rebuilt one."""
+    return httpx.Headers(
+        [(k, v) for k, v in headers.multi_items() if k.lower() not in _BODY_ENCODING_HEADERS])
 
 
 def _get(
@@ -136,7 +144,7 @@ def _get(
         retry_after = None
         try:
             response = _fetch(client, url, params, max_bytes)
-        except httpx.TransportError as exc:
+        except (httpx.TransportError, httpx.DecodingError) as exc:
             problem = f"transport error: {exc}"
         else:
             status = response.status_code

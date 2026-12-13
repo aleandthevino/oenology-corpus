@@ -1,3 +1,4 @@
+import gzip
 from datetime import datetime, timezone
 
 import httpx
@@ -98,6 +99,69 @@ def test_get_bytes_stops_over_limit(client):
 def test_get_bytes_returns_body(client):
     respx.get(URL).mock(return_value=httpx.Response(200, content=b"abc"))
     assert get_bytes(client, URL, max_bytes=1000, sleep=nosleep) == b"abc"
+
+
+GZIP = {"Content-Encoding": "gzip"}
+
+
+@respx.mock
+def test_get_bytes_reads_gzip_body(client):
+    respx.get(URL).mock(return_value=httpx.Response(
+        200, headers=GZIP, content=gzip.compress(b"hello robots")))
+    assert get_bytes(client, URL, max_bytes=1000, sleep=nosleep) == b"hello robots"
+
+
+@respx.mock
+def test_get_bytes_limit_applies_to_decompressed_bytes(client):
+    packed = gzip.compress(b"x" * 5000)
+    assert len(packed) < 1000
+    respx.get(URL).mock(return_value=httpx.Response(200, headers=GZIP, content=packed))
+    with pytest.raises(ResponseTooLargeError):
+        get_bytes(client, URL, max_bytes=1000, sleep=nosleep)
+
+
+@respx.mock
+def test_rebuilt_response_keeps_content_type_drops_encoding_headers(client):
+    respx.get(URL).mock(return_value=httpx.Response(
+        200, headers={**GZIP, "Content-Type": "text/plain", "x-keep": "1"},
+        content=gzip.compress(b"abc")))
+    response = http._fetch(client, URL, {}, 1000)
+    assert response.headers["Content-Type"] == "text/plain"
+    assert response.headers["x-keep"] == "1"
+    assert "content-encoding" not in response.headers
+    assert "transfer-encoding" not in response.headers
+    assert response.content == b"abc"
+
+
+@respx.mock
+def test_error_status_keeps_retry_after_drops_encoding_headers(client):
+    respx.get(URL).mock(return_value=httpx.Response(
+        503, headers={**GZIP, "Content-Length": "99", "Retry-After": "7"}))
+    response = http._fetch(client, URL, {}, 1000)
+    assert response.headers["Retry-After"] == "7"
+    for name in ("content-encoding", "content-length", "transfer-encoding"):
+        assert name not in response.headers
+
+
+@respx.mock
+def test_fake_gzip_body_is_a_census_error_after_retries(client):
+    route = respx.get(URL).mock(return_value=httpx.Response(
+        200, headers=GZIP, stream=httpx.ByteStream(b"this is not gzip")))
+    waits = []
+    with pytest.raises(CensusError, match=r"api\.example\.com/x.*after 4 attempts"):
+        get_bytes(client, URL, max_bytes=1000, sleep=waits.append)
+    assert route.call_count == 4
+    assert long_waits(waits) == [2, 4, 8]
+
+
+@respx.mock
+def test_robots_gzip_body_is_read_and_applied(client):
+    robots_url = "https://site.example.com/robots.txt"
+    respx.get(robots_url).mock(return_value=httpx.Response(
+        200, headers=GZIP, content=gzip.compress(b"User-agent: *\nDisallow: /article/\n")))
+    robots = RobotsCache(client, "oenocorpus-collect", sleep=nosleep)
+    assert robots.allowed("https://site.example.com/article/1") is False
+    assert robots.allowed("https://site.example.com/about") is True
 
 
 @respx.mock

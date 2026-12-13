@@ -1,0 +1,143 @@
+{
+  "collection": "oeno-one",
+  "date": "2026-12-13",
+  "seed": 20261212,
+  "n": 5,
+  "listed": 1967,
+  "documents": [
+    {
+      "source_id": "10.20870/oeno-one.1993.27.1.1180",
+      "doi": "10.20870/oeno-one.1993.27.1.1180",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/oeno-one.1995.29.4.1122",
+      "doi": "10.20870/oeno-one.1995.29.4.1122",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/oeno-one.1994.28.2.1148",
+      "doi": "10.20870/oeno-one.1994.28.2.1148",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/oeno-one.1976.10.2.1641",
+      "doi": "10.20870/oeno-one.1976.10.2.1641",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/oeno-one.2025.59.3.9310",
+      "doi": "10.20870/oeno-one.2025.59.3.9310",
+      "pmcid": null,
+      "status": "ok",
+      "channel": "crossref-xml",
+      "url": "https://oeno-one.eu/article/download/9310/47505",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC"
+        },
+        {
+          "channel": "crossref-xml",
+          "url": "https://oeno-one.eu/article/download/9310/47505",
+          "outcome": "200"
+        }
+      ],
+      "page_url": "https://oeno-one.eu/article/view/9310",
+      "page_note": "letta",
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "pagina dell'articolo (DC.Rights) (https://oeno-one.eu/article/view/9310): https://creativecommons.org/licenses/by/4.0",
+      "has_body": true,
+      "sections": 18,
+      "words": 6987
+    }
+  ],
+  "summary": {
+    "no-channel": 4,
+    "ok": 1
+  }
+}

@@ -92,3 +92,37 @@ Uno per gitleaks, regola `generic-api-key`: segnala come possibile chiave il nom
 - 10.20870/oeno-one.2025.59.1.8452
 
 Il corpus di OENO One conta quindi 342 documenti, non 346.
+
+## IVES Technical Reviews
+
+Fonte sospesa il 13/12/2026 (regola R2): è scritta in `sources/held.json` e non compare in registro, corpus ed esclusi. I file scaricati restano in locale. La sospensione si toglie solo con la risposta di Ale.
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito A: 1 documento su 5 scaricato, con corpo e licenza ammessa. Dettaglio in `docs/probes/ives-technical-reviews.json`.
+
+| Documento | Esito | Canale | Pagina | Licenza scelta |
+|---|---|---|---|---|
+| 10.20870/ives-tr.2022.4938 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2022.5504 | ok | crossref-xml | letta | CC-BY-4.0, da `DC.Rights` della pagina dell'articolo |
+| 10.20870/ives-tr.2022.5384 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2020.3960 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2021.4554 | no-channel | nessuno | non letta | nessuna |
+
+OAI-PMH (regola R1): NON VERIFICATO. Il sito della rivista non è stato letto per cercare un endpoint.
+
+### Raccolta intera (13/12/2026)
+
+211 articoli elencati da Crossref, 136 con almeno un link XML dichiarato. Esito dello scaricamento: 118 scaricati, 90 senza canale, 3 falliti per XML malformato alla fonte. Alla costruzione: 70 nel corpus (tutti CC BY 4.0 letta dalla pagina, circa 90.000 parole), 48 esclusi per pertinenza.
+
+### Perché è sospesa
+
+Tre difetti, visti dal controller sui dati veri.
+
+1. Il filtro di pertinenza è bocciato (regola R4). Tra 10 esclusi a campione almeno 3 sono di enologia o di vino: "Quantification et identification des phénomènes de transfert d'oxygène au-travers des barriques" (10.20870/ives-tr.2022.5449), "Wine labelling with the list of ingredients" (10.20870/ives-tr.2022.7160), "Varietal Distinctiveness of World's Wine Regions" (10.20870/ives-tr.2024.8055). La soglia è 2. Tra 10 ammessi a campione almeno 5 sono di sola viticoltura (cimatura, potatura, sfogliatura, gemme invernali, uso di fungicidi con NDVI). La soglia è 3.
+2. La causa del punto 1 è un difetto del programma: il giudizio di pertinenza usa il titolo e l'abstract letti dal JATS al posto di quelli di Crossref, e per questa rivista il JATS è spesso sbagliato. In 7 documenti su 70 il titolo nel JATS è la parola "Abstract" (in 1 "Resumo"); nel file letto a mano, 10.20870/ives-tr.2022.5504, il campo degli autori contiene pezzi dell'abstract.
+3. La lingua non è affidabile. Crossref dichiara fino a 6 link XML per articolo, uno per traduzione, senza dire la lingua; il programma prende il primo che risponde. Nel registro 26 documenti su 70 hanno lingua "und". Stimata dal testo: 39 in inglese, 16 in francese, 6 in portoghese, 5 in tedesco, 3 in spagnolo, 1 in italiano. Per alcuni articoli il titolo del registro è in una lingua e il testo in un'altra.
+
+Il controllo a campione su licenza e primo paragrafo contro le pagine vere NON è stato fatto: la fonte è sospesa prima.
+
+Per riaprirla servono: il giudizio di pertinenza sul titolo e sull'abstract di Crossref, la scelta della lingua (una versione per articolo, quale), e un controllo sui titoli presi dal JATS.

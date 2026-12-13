@@ -9,7 +9,7 @@ Ogni numero viene dai file del repo; il rapporto si rigenera con `uv run python 
 | Fonte | Elencati | Nel registro | Nel corpus | Licenza dalla pagina | Licenza dal JATS | Esclusi per licenza | Senza testo (nessun canale) | Senza corpo | Falliti | Esclusi per pertinenza | Duplicati | Altri esclusi | Non ancora tentati | Parole | MB | Data elenco |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | OENO One | 1.967 | 1.757 | 342 | 339 | 3 | 131 | 1.266 | 1 | 17 | 210 | 0 | 0 | 0 | 2.593.019 | 15,8 | 2026-12-13 |
-| IVES Technical Reviews, vine and wine | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
+| IVES Technical Reviews, vine and wine | sospesa: criterio di pertinenza da rivedere e metadati JATS inaffidabili (titolo e lingua), vedi docs/collection-checks.md | | | | | | | | | | | | | | | |
 | Fermentation (MDPI) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
 | Beverages (MDPI) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
 | Europe PMC open access, enology | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
@@ -24,7 +24,6 @@ Query di elenco:
 Casi in cui la licenza del documento e quella dell'API divergono; il dettaglio è in `sources/license-mismatches.jsonl`.
 
 - OENO One: 0
-- IVES Technical Reviews, vine and wine: 0
 - Fermentation (MDPI): 0
 - Beverages (MDPI): 0
 - Europe PMC open access, enology: 0
@@ -39,6 +38,18 @@ Casi in cui la licenza del documento e quella dell'API divergono; il dettaglio �
 - **HTML e PDF non convertiti**: se un canale risponde con HTML o PDF il documento non entra nel corpus.
 
 ## Prove su 5 documenti
+
+### `ives-technical-reviews`
+
+Data 2026-12-13, seed 20261212.
+
+| Documento | Stato | Canale | Nota |
+|---|---|---|---|
+| 10.20870/ives-tr.2022.4938 | no-channel |  | solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito |
+| 10.20870/ives-tr.2022.5504 | ok | crossref-xml |  |
+| 10.20870/ives-tr.2022.5384 | no-channel |  | solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito |
+| 10.20870/ives-tr.2020.3960 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
+| 10.20870/ives-tr.2021.4554 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
 
 ### `oeno-one`
 
@@ -137,7 +148,7 @@ Il motivo del limite è noto: per questa rivista basta la parola "wine" una volt
 
 Quattro documenti sono stati tolti dal corpus con `sources/dropped.json`, tutti per falsi positivi della guardia di pubblicazione. La guardia non è stata né aggirata né modificata, e nessuna eccezione è stata aggiunta a `.gitleaksignore`: i quattro documenti restano nel registro come non raccolti, in attesa di una decisione di Ale.
 
-Tre per l'elenco locale di parole riservate: una di queste compare dentro un'altra parola nel testo (un cognome citato in bibliografia in due casi, il nome di un fornitore di reagenti nel terzo).
+Tre per l'elenco locale di parole riservate: una di queste compare dentro un'altra parola nel testo dell'articolo.
 
 - 10.20870/oeno-one.2021.55.4.4805
 - 10.20870/oeno-one.2022.56.3.4834
@@ -148,3 +159,37 @@ Uno per gitleaks, regola `generic-api-key`: segnala come possibile chiave il nom
 - 10.20870/oeno-one.2025.59.1.8452
 
 Il corpus di OENO One conta quindi 342 documenti, non 346.
+
+## IVES Technical Reviews
+
+Fonte sospesa il 13/12/2026 (regola R2): è scritta in `sources/held.json` e non compare in registro, corpus ed esclusi. I file scaricati restano in locale. La sospensione si toglie solo con la risposta di Ale.
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito A: 1 documento su 5 scaricato, con corpo e licenza ammessa. Dettaglio in `docs/probes/ives-technical-reviews.json`.
+
+| Documento | Esito | Canale | Pagina | Licenza scelta |
+|---|---|---|---|---|
+| 10.20870/ives-tr.2022.4938 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2022.5504 | ok | crossref-xml | letta | CC-BY-4.0, da `DC.Rights` della pagina dell'articolo |
+| 10.20870/ives-tr.2022.5384 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2020.3960 | no-channel | nessuno | non letta | nessuna |
+| 10.20870/ives-tr.2021.4554 | no-channel | nessuno | non letta | nessuna |
+
+OAI-PMH (regola R1): NON VERIFICATO. Il sito della rivista non è stato letto per cercare un endpoint.
+
+### Raccolta intera (13/12/2026)
+
+211 articoli elencati da Crossref, 136 con almeno un link XML dichiarato. Esito dello scaricamento: 118 scaricati, 90 senza canale, 3 falliti per XML malformato alla fonte. Alla costruzione: 70 nel corpus (tutti CC BY 4.0 letta dalla pagina, circa 90.000 parole), 48 esclusi per pertinenza.
+
+### Perché è sospesa
+
+Tre difetti, visti dal controller sui dati veri.
+
+1. Il filtro di pertinenza è bocciato (regola R4). Tra 10 esclusi a campione almeno 3 sono di enologia o di vino: "Quantification et identification des phénomènes de transfert d'oxygène au-travers des barriques" (10.20870/ives-tr.2022.5449), "Wine labelling with the list of ingredients" (10.20870/ives-tr.2022.7160), "Varietal Distinctiveness of World's Wine Regions" (10.20870/ives-tr.2024.8055). La soglia è 2. Tra 10 ammessi a campione almeno 5 sono di sola viticoltura (cimatura, potatura, sfogliatura, gemme invernali, uso di fungicidi con NDVI). La soglia è 3.
+2. La causa del punto 1 è un difetto del programma: il giudizio di pertinenza usa il titolo e l'abstract letti dal JATS al posto di quelli di Crossref, e per questa rivista il JATS è spesso sbagliato. In 7 documenti su 70 il titolo nel JATS è la parola "Abstract" (in 1 "Resumo"); nel file letto a mano, 10.20870/ives-tr.2022.5504, il campo degli autori contiene pezzi dell'abstract.
+3. La lingua non è affidabile. Crossref dichiara fino a 6 link XML per articolo, uno per traduzione, senza dire la lingua; il programma prende il primo che risponde. Nel registro 26 documenti su 70 hanno lingua "und". Stimata dal testo: 39 in inglese, 16 in francese, 6 in portoghese, 5 in tedesco, 3 in spagnolo, 1 in italiano. Per alcuni articoli il titolo del registro è in una lingua e il testo in un'altra.
+
+Il controllo a campione su licenza e primo paragrafo contro le pagine vere NON è stato fatto: la fonte è sospesa prima.
+
+Per riaprirla servono: il giudizio di pertinenza sul titolo e sull'abstract di Crossref, la scelta della lingua (una versione per articolo, quale), e un controllo sui titoli presi dal JATS.

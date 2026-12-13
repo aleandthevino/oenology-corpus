@@ -3,5 +3,8 @@
   "query": "issn:2494-1271",
   "retrieved": "2026-12-13",
   "listed": 1967
+ },
+ "ives-technical-reviews": {
+  "held": "criterio di pertinenza da rivedere e metadati JATS inaffidabili (titolo e lingua), vedi docs/collection-checks.md"
  }
 }

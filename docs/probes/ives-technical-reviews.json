@@ -1,0 +1,143 @@
+{
+  "collection": "ives-technical-reviews",
+  "date": "2026-12-13",
+  "seed": 20261212,
+  "n": 5,
+  "listed": 211,
+  "documents": [
+    {
+      "source_id": "10.20870/ives-tr.2022.4938",
+      "doi": "10.20870/ives-tr.2022.4938",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/ives-tr.2022.5504",
+      "doi": "10.20870/ives-tr.2022.5504",
+      "pmcid": null,
+      "status": "ok",
+      "channel": "crossref-xml",
+      "url": "https://ives-technicalreviews.eu/article/download/5504/20277",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        },
+        {
+          "channel": "crossref-xml",
+          "url": "https://ives-technicalreviews.eu/article/download/5504/20277",
+          "outcome": "200"
+        }
+      ],
+      "page_url": "https://ives-technicalreviews.eu/article/view/5504",
+      "page_note": "letta",
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "pagina dell'articolo (DC.Rights) (https://ives-technicalreviews.eu/article/view/5504): https://creativecommons.org/licenses/by/4.0",
+      "has_body": true,
+      "sections": 7,
+      "words": 1181
+    },
+    {
+      "source_id": "10.20870/ives-tr.2022.5384",
+      "doi": "10.20870/ives-tr.2022.5384",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/ives-tr.2020.3960",
+      "doi": "10.20870/ives-tr.2020.3960",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    },
+    {
+      "source_id": "10.20870/ives-tr.2021.4554",
+      "doi": "10.20870/ives-tr.2021.4554",
+      "pmcid": null,
+      "status": "no-channel",
+      "channel": null,
+      "url": null,
+      "note": "solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+          "outcome": "non in Europe PMC (elenco per ISSN)"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": null,
+      "document_license": null,
+      "license_chosen": null,
+      "license_evidence": null,
+      "has_body": null,
+      "sections": null,
+      "words": null
+    }
+  ],
+  "summary": {
+    "no-channel": 4,
+    "ok": 1
+  }
+}

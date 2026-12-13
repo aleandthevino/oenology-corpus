@@ -104,6 +104,16 @@ def test_crossref_listing_page_url(client):
 
 
 @respx.mock
+def test_crossref_select_non_include_language(client):
+    route = mock_crossref([{"DOI": "10.1000/a", "type": "journal-article"}])
+    list_crossref(client, CR_CFG, **NOSLEEP)
+    campi = route.calls[0].request.url.params["select"].split(",")
+    assert "language" not in campi
+    for atteso in ("resource", "abstract", "link", "license", "type"):
+        assert atteso in campi
+
+
+@respx.mock
 def test_crossref_listing_title_venue_language(client):
     mock_crossref([
         {"DOI": "10.1000/a", "title": ["<i>Wine</i> test"], "container-title": ["OENO One"],

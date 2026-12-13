@@ -16,7 +16,7 @@ from oenocorpus.collect.config import CollectionConfig
 from oenocorpus.validate import normalize_doi
 
 PAGE_SIZE = 1000
-CROSSREF_SELECT = "DOI,title,abstract,author,issued,language,license,link,type,container-title,resource"
+CROSSREF_SELECT = "DOI,title,abstract,author,issued,license,link,type,container-title,resource"
 LANGUAGES = {
     "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "ger": "de", "deu": "de", "por": "pt",
 }

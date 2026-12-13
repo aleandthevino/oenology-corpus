@@ -1,9 +1,11 @@
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
+from oenocorpus.collect import build as build_module
 from oenocorpus.collect.build import BuildError, build
 from oenocorpus.collect.config import CollectionConfig
 from oenocorpus.collect.listing import Candidate, Listing
@@ -122,7 +124,7 @@ def test_collected_document_valid_repo(env):
     result = env.build([OENO])
     (row,) = env.registry()
     assert row == {
-        "source_id": "10.1/a", "title": "Test article on must nitrogen", "authors": ["A"], "year": 2020,
+        "source_id": "10.1/a", "title": "Un titolo", "authors": ["A"], "year": 2020,
         "venue": "V", "language": "en", "doi": "10.1/a", "url": "https://doi.org/10.1/a", "kind": "paper",
         "license": "CC-BY-4.0", "license_evidence": row["license_evidence"], "in_corpus": True,
         "retrieved": TODAY, "sha256": sha256_hex(ARTICLE), "collection": "oeno-one",
@@ -217,7 +219,7 @@ def test_api_silent_document_by_enters(env):
 
 
 def test_page_licence_enters(env):
-    env.add(OENO, cand(api_license_raw=BY), data=NAMESPACED, page=PAGE)
+    env.add(OENO, cand(api_license_raw=BY, language="fr"), data=NAMESPACED, page=PAGE)
     env.build([OENO])
     (row,) = env.registry()
     assert (row["in_corpus"], row["license"]) == (True, "CC-BY-4.0")
@@ -229,14 +231,14 @@ def test_page_licence_enters(env):
 
 
 def test_page_licence_crossref_silent_enters(env):
-    env.add(OENO, cand(api_license_raw=None), data=NAMESPACED, page=PAGE)
+    env.add(OENO, cand(api_license_raw=None, language="fr"), data=NAMESPACED, page=PAGE)
     env.build([OENO])
     assert env.registry()[0]["in_corpus"] is True
     assert env.rows("sources/license-mismatches.jsonl") == []
 
 
 def test_page_unread_crossref_by_goes_out(env):
-    env.add(OENO, cand(api_license_raw=BY), data=NAMESPACED, page_note="accesso negato (403)")
+    env.add(OENO, cand(api_license_raw=BY, language="fr"), data=NAMESPACED, page_note="accesso negato (403)")
     env.build([OENO])
     (row,) = env.registry()
     assert (row["license"], row["text_status"], row["in_corpus"]) == ("unknown", "license", False)
@@ -245,7 +247,7 @@ def test_page_unread_crossref_by_goes_out(env):
 
 
 def test_page_nc_goes_out(env):
-    env.add(OENO, cand(api_license_raw=BY), data=NAMESPACED, page=PAGE_NC)
+    env.add(OENO, cand(api_license_raw=BY, language="fr"), data=NAMESPACED, page=PAGE_NC)
     env.build([OENO])
     (row,) = env.registry()
     assert (row["license"], row["text_status"], row["in_corpus"]) == ("CC-BY-NC-4.0", "license", False)
@@ -549,3 +551,74 @@ def test_held_collection_needs_no_listing(env):
     env.path("sources/held.json").write_text(json.dumps({"mdpi-fermentation": "in attesa"}))
     env.build([MDPI])
     assert list(env.path("corpus/mdpi-fermentation").glob("part-*.jsonl")) == []
+
+
+# ---- bibliographic metadata comes from the listing, the JATS is for the text ----
+
+def jats_variant(data: bytes, title: str | None = None, abstract: str | None = None, keywords: bool = True) -> bytes:
+    if title is not None:
+        data = data.replace(b"Test article on must nitrogen", title.encode())
+    if abstract is not None:
+        body = f"<abstract><p>{abstract}</p></abstract>".encode() if abstract else b""
+        data = re.sub(rb"<abstract>.*?</abstract>", body, data, flags=re.S)
+    if not keywords:
+        data = re.sub(rb"<kwd-group>.*?</kwd-group>", b"", data, flags=re.S)
+    return data
+
+
+def test_title_from_listing_not_from_jats(env):
+    env.add(OENO, cand(title="Veri titolo dell'articolo"), data=jats_variant(ARTICLE, title="Abstract"))
+    env.build([OENO])
+    (row,) = env.registry()
+    (doc,) = env.rows("corpus/oeno-one/part-0001.jsonl")
+    assert row["title"] == doc["title"] == "Veri titolo dell'articolo"
+
+
+def test_empty_listing_title_falls_back_to_jats(env):
+    env.add(OENO, cand(title=""), data=ARTICLE)
+    env.build([OENO])
+    (row,) = env.registry()
+    (doc,) = env.rows("corpus/oeno-one/part-0001.jsonl")
+    assert row["title"] == doc["title"] == "Test article on must nitrogen"
+
+
+def test_relevance_uses_listing_title_when_jats_title_is_junk(env):
+    data = jats_variant(ARTICLE, title="Abstract", abstract="", keywords=False)
+    env.add(OENO, cand(title="Sensory profile of wine aged in barrels", abstract=""), data=data)
+    env.build([OENO])
+    assert [r["source_id"] for r in env.registry()] == ["10.1/a"]
+    assert env.rows("sources/excluded.jsonl") == []
+
+
+def test_relevance_uses_jats_abstract_too(env):
+    data = jats_variant(ARTICLE, abstract="A study of winemaking practice.", keywords=False)
+    env.add(OENO, cand(title="Un titolo", abstract="Soil and canopy only"), data=data)
+    env.build([OENO])
+    assert [r["source_id"] for r in env.registry()] == ["10.1/a"]
+
+
+def test_relevance_uses_listing_abstract_when_jats_abstract_has_no_terms(env):
+    env.add(MDPI, cand(MDPI, title="Un titolo", abstract="Wine yeast strains compared"), data=ARTICLE)
+    env.build([MDPI])
+    assert [r["source_id"] for r in env.registry()] == ["10.1/a"]
+
+
+def test_relevance_abstract_not_repeated_when_equal(env, monkeypatch):
+    seen = {}
+    real = build_module.judge
+
+    def spy(cfg, **kw):
+        seen.update(kw)
+        return real(cfg, **kw)
+
+    monkeypatch.setattr(build_module, "judge", spy)
+    env.add(OENO, cand(abstract="Same abstract text."), data=jats_variant(ARTICLE, abstract="Same abstract text."))
+    env.build([OENO])
+    assert seen["abstract"] == "Same abstract text."
+
+
+def test_listing_title_with_markup_loses_tags_in_registry(env):
+    env.add(OENO, cand(title="Yeast <i>Saccharomyces</i> in H<sub>2</sub>S wine"), data=ARTICLE)
+    env.build([OENO])
+    (row,) = env.registry()
+    assert "<" not in row["title"] and "Saccharomyces" in row["title"]

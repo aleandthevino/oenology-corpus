@@ -5,6 +5,7 @@ Nothing is written until the whole build has been worked out; the final check is
 """
 
 import json
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -13,7 +14,7 @@ from pathlib import Path
 from oenocorpus.collect.config import CollectionConfig
 from oenocorpus.collect.fetch import license_for_event, pre_exclusion, state_path
 from oenocorpus.collect.jats import JatsDocument, parse_jats
-from oenocorpus.collect.listing import Candidate
+from oenocorpus.collect.listing import Candidate, strip_markup
 from oenocorpus.collect.relevance import Verdict, judge
 from oenocorpus.collect.shards import write_shards
 from oenocorpus.collect.store import StateLog, load_listing, page_path, raw_path, sha256_hex, write_atomic
@@ -148,12 +149,23 @@ def _kind(cand: Candidate, doc: JatsDocument | None) -> str:
     return "paper"
 
 
-def _row(cfg: CollectionConfig, cand: Candidate, event: dict, doc: JatsDocument | None, **fields) -> dict:
+_TAG = re.compile(r"</?[A-Za-z][^>]*>")
+
+
+def _title(cand: Candidate, doc: JatsDocument | None) -> str:
+    """The listing's title (the official register), the JATS one only when the listing has none."""
+    title = cand.title
+    if _TAG.search(title):  # listings strip markup already; this covers a candidate built by other means
+        title = strip_markup(title)
+    return title or (doc.title if doc else "") or NO_TITLE
+
+
+def _row(cfg:CollectionConfig, cand: Candidate, event: dict, doc: JatsDocument | None, **fields) -> dict:
     doi = normalize_doi(cand.doi) if cand.doi else None
     pmcid = cand.pmcid or event.get("pmcid") or None
     row = {
         "source_id": cand.source_id,
-        "title": (doc.title if doc else "") or cand.title or NO_TITLE,
+        "title": _title(cand, doc),
         "authors": cand.authors,
         "year": cand.year,
         "venue": cand.venue,
@@ -170,9 +182,11 @@ def _row(cfg: CollectionConfig, cand: Candidate, event: dict, doc: JatsDocument 
 
 
 def _judge_with_text(cfg: CollectionConfig, cand: Candidate, doc: JatsDocument, terms: Sequence[str]) -> Verdict:
+    """Title, abstract and language come from the listing (the official register); the JATS adds what it has."""
+    abstract = " ".join(dict.fromkeys(a for a in (cand.abstract, doc.abstract) if a))
     return judge(
-        cfg, title=doc.title or cand.title, abstract=doc.abstract or cand.abstract, keywords=doc.keywords,
-        language=doc.language or cand.language, is_preprint=cand.is_preprint, work_type=cand.work_type,
+        cfg, title=cand.title or doc.title, abstract=abstract, keywords=doc.keywords,
+        language=cand.language or doc.language, is_preprint=cand.is_preprint, work_type=cand.work_type,
         terms=terms)
 
 

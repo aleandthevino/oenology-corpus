@@ -8,16 +8,17 @@ Ogni numero viene dai file del repo; il rapporto si rigenera con `uv run python 
 
 | Fonte | Elencati | Nel registro | Nel corpus | Licenza dalla pagina | Licenza dal JATS | Esclusi per licenza | Senza testo (nessun canale) | Senza corpo | Falliti | Esclusi per pertinenza | Duplicati | Altri esclusi | Non ancora tentati | Parole | MB | Data elenco |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| OENO One | 1.967 | 1.757 | 342 | 339 | 3 | 131 | 1.266 | 1 | 17 | 210 | 0 | 0 | 0 | 2.593.019 | 15,8 | 2026-12-13 |
+| OENO One | 1.967 | 1.760 | 345 | 342 | 3 | 131 | 1.266 | 1 | 17 | 207 | 0 | 0 | 0 | 2.606.669 | 15,9 | 2026-12-13 |
 | IVES Technical Reviews, vine and wine | sospesa: criterio di pertinenza da rivedere e metadati JATS inaffidabili (titolo e lingua), vedi docs/collection-checks.md | | | | | | | | | | | | | | | |
-| Fermentation (MDPI) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
+| Fermentation (MDPI) | 4.487 | 487 | 0 | 0 | 0 | 0 | 487 | 0 | 0 | 3.986 | 0 | 14 | 0 | 0 | 0,0 | 2026-12-13 |
 | Beverages (MDPI) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
 | Europe PMC open access, enology | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0,0 |  |
-| **Totale** | 1.967 | 1.757 | 342 | 339 | 3 | 131 | 1.266 | 1 | 17 | 210 | 0 | 0 | 0 | 2.593.019 | 15,8 |  |
+| **Totale** | 6.454 | 2.247 | 345 | 342 | 3 | 131 | 1.753 | 1 | 17 | 4.193 | 0 | 14 | 0 | 2.606.669 | 15,9 |  |
 
 Query di elenco:
 
 - OENO One: `issn:2494-1271`
+- Fermentation (MDPI): `issn:2311-5637`
 
 ## Discordanze di licenza
 
@@ -31,10 +32,10 @@ Casi in cui la licenza del documento e quella dell'API divergono; il dettaglio �
 ## Criteri e scelte
 
 - **Filtro per Fermentation e Beverages**: entrano solo gli articoli con termini di enologia nel titolo o nell'abstract (elenco in `sources/enology-terms.txt`).
-- **Criterio «sola viticoltura» per OENO One e IVES**: restano tutti gli articoli tranne quelli di sola viticoltura. Documenti in lingua diversa dall'inglese rimasti: 169.
+- **Criterio «sola viticoltura» per OENO One e IVES**: restano tutti gli articoli tranne quelli di sola viticoltura. Documenti in lingua diversa dall'inglese rimasti: 171.
 - **Duplicati**: vale l'ordine delle fonti in `sources/collection.json`; lo stesso documento resta nella prima fonte che lo ha e nelle altre è escluso come duplicato.
 - **API muta contro documento**: la licenza dichiarata da un'API non basta mai; conta quella letta dal documento (JATS) o dalla pagina dell'articolo, e se le due divergono il documento prevale (la divergenza finisce nelle discordanze).
-- **Licenza dalla pagina**: quando il JATS di `crossref-xml` non ha alcun `license`, la licenza si legge dai `DC.Rights` della pagina dell'articolo. È l'unica pagina letta, e solo per la licenza; una pagina non letta lascia la licenza `unknown`. Documenti nel corpus con licenza dalla pagina: 339; dal JATS: 3.
+- **Licenza dalla pagina**: quando il JATS di `crossref-xml` non ha alcun `license`, la licenza si legge dai `DC.Rights` della pagina dell'articolo. È l'unica pagina letta, e solo per la licenza; una pagina non letta lascia la licenza `unknown`. Documenti nel corpus con licenza dalla pagina: 342; dal JATS: 3.
 - **HTML e PDF non convertiti**: se un canale risponde con HTML o PDF il documento non entra nel corpus.
 
 ## Prove su 5 documenti
@@ -50,6 +51,18 @@ Data 2026-12-13, seed 20261212.
 | 10.20870/ives-tr.2022.5384 | no-channel |  | solo PDF dichiarato in Crossref: i PDF non si raccolgono; solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; link Crossref di tipo non dichiarato: non seguito |
 | 10.20870/ives-tr.2020.3960 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
 | 10.20870/ives-tr.2021.4554 | no-channel |  | solo HTML dichiarato in Crossref: conversione non prevista in Fase 1; solo PDF dichiarato in Crossref: i PDF non si raccolgono; link Crossref di tipo non dichiarato: non seguito |
+
+### `mdpi-fermentation`
+
+Data 2026-12-13, seed 20261212.
+
+| Documento | Stato | Canale | Nota |
+|---|---|---|---|
+| 10.3390/fermentation12050227 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/fermentation12090407 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/fermentation12070313 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/fermentation10110570 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
+| 10.3390/fermentation9080700 | no-channel |  | link Crossref di tipo non dichiarato: non seguito |
 
 ### `oeno-one`
 
@@ -160,6 +173,14 @@ Uno per gitleaks, regola `generic-api-key`: segnala come possibile chiave il nom
 
 Il corpus di OENO One conta quindi 342 documenti, non 346.
 
+### Correzione dei titoli e secondo campione del filtro (13/12/2026)
+
+Difetto trovato sui dati veri: in 25 documenti su 342 il titolo letto dal JATS era diverso da quello di Crossref (in alcuni era la parola "Abstract", in altri aveva "OENO One" davanti), e il filtro di pertinenza giudicava su quel titolo. Corretto con test: titolo e pertinenza vengono ora dai metadati di Crossref. Dopo la ricostruzione, senza riscaricare nulla: 345 documenti nel corpus, 207 esclusi per pertinenza. Nessun titolo del corpus è più "Abstract".
+
+Secondo campione di 10 ammessi dopo la correzione (`sample oeno-one --n 10 --seed 7`), giudicati dal solo titolo: 4 su 10 sono di sola viticoltura (10.20870/oeno-one.2024.58.2.7818, esca e clima; 2022.56.1.4727, maturità del Grenache in mezzo secolo; 2025.59.4.8350, restrizione idrica in campo; 2024.58.3.8031, scelta delle aree viticole). La soglia della regola R4 è 3: su questo campione il filtro è bocciato. Il primo campione era passato al limite.
+
+La fonte NON è stata sospesa: la decisione è rimessa ad Ale, perché il difetto è rumore (articoli di viticoltura in più), non un problema di licenza. Misura sull'intero corpus della rivista: su 345 documenti, 211 hanno un termine di enologia nel titolo; 123 hanno, tra titolo e abstract, un termine diverso da `wine` e `wines`.
+
 ## IVES Technical Reviews
 
 Fonte sospesa il 13/12/2026 (regola R2): è scritta in `sources/held.json` e non compare in registro, corpus ed esclusi. I file scaricati restano in locale. La sospensione si toglie solo con la risposta di Ale.
@@ -193,3 +214,30 @@ Tre difetti, visti dal controller sui dati veri.
 Il controllo a campione su licenza e primo paragrafo contro le pagine vere NON è stato fatto: la fonte è sospesa prima.
 
 Per riaprirla servono: il giudizio di pertinenza sul titolo e sull'abstract di Crossref, la scelta della lingua (una versione per articolo, quale), e un controllo sui titoli presi dal JATS.
+
+## Fermentation (MDPI)
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito B: 0 documenti su 5 scaricati, tutti senza canale. Per tutti Crossref dichiara un solo link, di tipo non dichiarato, che non viene seguito. Dettaglio in `docs/probes/mdpi-fermentation.json`.
+
+OAI-PMH (regola R1): NON VERIFICATO in questa esecuzione. La prova sui canali del 12/12 aveva trovato solo metadati.
+
+### Raccolta intera (13/12/2026)
+
+4.487 articoli elencati da Crossref, 4.486 con abstract. Europe PMC per ISSN: 0 con testo completo.
+
+| Esito | Documenti |
+|---|---:|
+| Esclusi per pertinenza (nessun termine di enologia in titolo o abstract) | 3.986 |
+| Esclusi come avvisi editoriali | 14 |
+| Nel registro come solo riferimento (nessun canale ufficiale con testo) | 487 |
+| Nel corpus | 0 |
+
+### Controllo a campione (regole R3 e R4, 13/12/2026)
+
+Dieci esclusi (`sample mdpi-fermentation --n 10 --status excluded`), giudicati dal titolo: 0 su 10 parlano di vino. Sono bioetanolo, biogas, burro, salsicce, salsa di soia, biomassa lignocellulosica.
+
+Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 1 di vino di mirtillo; 1 di batteri isolati da sottoprodotti di cantina, studiati per altro. Sotto la soglia di R4: il filtro passa.
+
+Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO. Le pagine degli articoli non sono state aperte in questa esecuzione; il motivo scritto viene dai metadati di Crossref (un solo link, di tipo non dichiarato).

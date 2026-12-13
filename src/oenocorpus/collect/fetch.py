@@ -96,8 +96,13 @@ def _local(tag: object) -> str:
 # ---- the article page ----
 
 def needs_page(channel: str | None, doc: JatsDocument) -> bool:
-    """The page is read only for JATS taken from Crossref that carries no `license` element at all."""
-    return channel == "crossref-xml" and doc.license_raws == []
+    """The page is read only for JATS taken from Crossref that declares no licence: no `license` element,
+    or only elements with neither a URL nor text."""
+    return channel == "crossref-xml" and not _declares_license(doc)
+
+
+def _declares_license(doc: JatsDocument) -> bool:
+    return any(raw.strip() for raw in doc.license_raws)
 
 
 def fetch_page(client: httpx.Client, cand: Candidate, robots: RobotsCache, *,
@@ -122,8 +127,9 @@ def license_for_event(cand: Candidate, event: dict, doc: JatsDocument, page: byt
     """The licence of a downloaded document: JATS first, the article page only when the JATS has no `license`."""
     channel = event["channel"]
     jats_source = f"JATS da {channel} ({event['url']})"
-    if doc.license_raws:
-        return decide_license(cand.api_license_raw, cand.api_license_source, doc.license_raws, jats_source)
+    if _declares_license(doc):
+        declared = [raw for raw in doc.license_raws if raw.strip()]
+        return decide_license(cand.api_license_raw, cand.api_license_source, declared, jats_source)
     if needs_page(channel, doc):
         page_url = event.get("page_url") or cand.page_url
         unread = "" if page is not None else ": " + (event.get("page_note") or "non letta")
@@ -315,6 +321,23 @@ def _process(client, cand, raw_dir, robots, today, sleep, clock) -> dict:
 
 # ---- a collection ----
 
+def _page_never_tried(event: dict | None, raw_dir: Path) -> bool:
+    """An `ok` crossref-xml event whose JATS declares no licence, from before the page was read for it:
+    the page was never attempted, so the document is worked again."""
+    if not event or event.get("status") != "ok" or event.get("channel") != "crossref-xml":
+        return False
+    if event.get("page_note"):
+        return False
+    path = raw_path(raw_dir, event["source_id"])
+    try:
+        data = path.read_bytes()
+        if sha256_hex(data) != event.get("sha256"):
+            return False
+        return needs_page("crossref-xml", parse_jats(data))
+    except (OSError, XmlError):
+        return False
+
+
 def _listing(client, cfg, raw_dir, today, relist, sleep, clock) -> Listing:
     listing = None if relist else load_listing(raw_dir, cfg.collection)
     if listing is None:
@@ -341,7 +364,8 @@ def fetch_collection(client: httpx.Client, cfg: CollectionConfig, raw_dir: Path,
             continue
         last = latest.get(cand.source_id)
         status = (last or {}).get("status")
-        if is_done(last, raw_dir) and not (retry_no_channel and status == "no-channel"):
+        if (is_done(last, raw_dir) and not (retry_no_channel and status == "no-channel")
+                and not _page_never_tried(last, raw_dir)):
             counts["skipped-done"] += 1
             continue
         if status == "failed" and not retry_failed:

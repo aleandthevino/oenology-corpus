@@ -1,5 +1,6 @@
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -23,7 +24,7 @@ from oenocorpus.collect.fetch import (
 )
 from oenocorpus.collect.jats import parse_jats
 from oenocorpus.collect.listing import Candidate, Listing
-from oenocorpus.collect.store import StateLog, page_path, raw_path, save_listing, sha256_hex
+from oenocorpus.collect.store import StateLog, page_path, raw_path, save_listing, sha256_hex, write_atomic
 from oenocorpus.census.http import CensusError, RobotsCache
 
 NOSLEEP = {"sleep": lambda s: None}
@@ -605,10 +606,22 @@ def test_page_not_read_when_jats_has_license(client, tmp_path):
 
 
 @R
-def test_page_not_read_for_unreadable_license_element(client, tmp_path):
+def test_page_read_for_empty_license_element(client, tmp_path):
     page = crossref_setup(jats=NO_LICENSE_ELEMENT)
     ev = run(client, tmp_path)
-    assert ev["status"] == "ok" and page.call_count == 0
+    assert ev["status"] == "ok" and page.call_count == 1
+    assert ev["page_note"] == "letta" and ev["page_sha256"] == sha256_hex(PAGE)
+    d = license_for_event(cand(), ev, parse_jats(NO_LICENSE_ELEMENT), PAGE)
+    assert d.license == "CC-BY-4.0" and d.evidence.startswith(PAGE_SOURCE)
+
+
+@R
+def test_empty_license_element_and_silent_page_is_unknown(client, tmp_path):
+    page = crossref_setup(jats=NO_LICENSE_ELEMENT, page=PAGE_NO_RIGHTS)
+    ev = run(client, tmp_path)
+    assert ev["status"] == "ok" and page.call_count == 1
+    d = license_for_event(cand(), ev, parse_jats(NO_LICENSE_ELEMENT), PAGE_NO_RIGHTS)
+    assert d.license == "unknown"
 
 
 @R
@@ -688,6 +701,55 @@ def test_resume_does_not_rerequest_page(client, tmp_path):
     assert redo["ok"] == 1 and page.call_count == 1
 
 
+def seed_ok(tmp_path, jats, **extra):
+    """A past `ok` event from crossref-xml, with its raw file on disk."""
+    write_atomic(raw_path(tmp_path, "10.1/a"), jats)
+    event = {"source_id": "10.1/a", "collection": "oeno-one", "doi": "10.1/a", "pmcid": None,
+             "status": "ok", "channel": "crossref-xml", "url": XML_URL, "note": "", "attempts": [],
+             "retrieved": "2026-01-01", "sha256": sha256_hex(jats), "page_url": None,
+             "page_sha256": None, "page_note": None, **extra}
+    StateLog(fetch.state_path(tmp_path, "oeno-one")).append(event)
+    setup_listing(tmp_path, OENO, [cand()])
+
+
+@R
+def test_resume_reworks_ok_event_with_empty_license_and_no_page_attempt(client, tmp_path):
+    page = crossref_setup(jats=NO_LICENSE_ELEMENT)
+    seed_ok(tmp_path, NO_LICENSE_ELEMENT)
+    result = fetch_collection(client, OENO, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    assert result["ok"] == 1 and result["skipped-done"] == 0
+    assert page.call_count == 1
+    ev = events(tmp_path, OENO)["10.1/a"]
+    assert ev["page_note"] == "letta" and ev["page_sha256"] == sha256_hex(PAGE)
+    again = fetch_collection(client, OENO, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    assert again["skipped-done"] == 1 and page.call_count == 1
+
+
+@R
+def test_resume_does_not_rework_when_page_already_attempted(client, tmp_path):
+    page = crossref_setup(jats=NO_LICENSE_ELEMENT)
+    seed_ok(tmp_path, NO_LICENSE_ELEMENT, page_note="accesso negato (403)")
+    result = fetch_collection(client, OENO, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    assert result["skipped-done"] == 1 and page.call_count == 0
+    assert page.xml_route.call_count == 0
+
+
+@R
+def test_resume_does_not_rework_when_jats_has_license(client, tmp_path):
+    page = crossref_setup(jats=ARTICLE)
+    seed_ok(tmp_path, ARTICLE)
+    result = fetch_collection(client, OENO, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    assert result["skipped-done"] == 1 and page.call_count == 0
+
+
+@R
+def test_resume_unreadable_raw_file_counts_as_done(client, tmp_path):
+    page = crossref_setup()
+    seed_ok(tmp_path, MALFORMED)
+    result = fetch_collection(client, OENO, tmp_path, TERMS, today="2026-02-02", **NOSLEEP)
+    assert result["skipped-done"] == 1 and page.call_count == 0
+
+
 # ---- license_for_event ----
 
 CR_EVENT = {"channel": "crossref-xml", "url": XML_URL, "page_url": PAGE_URL, "page_note": "letta"}
@@ -699,7 +761,21 @@ def test_needs_page():
     assert needs_page("crossref-xml", art) is False
     assert needs_page("europepmc", ns) is False
     assert needs_page(None, ns) is False
-    assert needs_page("crossref-xml", parse_jats(NO_LICENSE_ELEMENT)) is False
+    assert needs_page("crossref-xml", parse_jats(NO_LICENSE_ELEMENT)) is True
+
+
+def test_needs_page_blank_values_only():
+    assert needs_page("crossref-xml", SimpleNamespace(license_raws=["", "  \n"])) is True
+    assert needs_page("crossref-xml", SimpleNamespace(license_raws=["", BY])) is False
+    assert needs_page("europepmc", SimpleNamespace(license_raws=[""])) is False
+
+
+def test_licence_for_event_empty_values_use_page():
+    doc = SimpleNamespace(license_raws=["", " "])
+    d = license_for_event(cand(), CR_EVENT, doc, PAGE)
+    assert d.license == "CC-BY-4.0" and d.evidence.startswith(PAGE_SOURCE)
+    d = license_for_event(cand(), CR_EVENT, SimpleNamespace(license_raws=["", BYNC]), PAGE)
+    assert d.license == "CC-BY-NC-4.0" and d.evidence.startswith("JATS da crossref-xml")
 
 
 def test_licence_for_event_page_by_crossref_by():

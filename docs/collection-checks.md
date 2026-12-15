@@ -240,3 +240,21 @@ La guardia ha bloccato 5 documenti, tutti falsi positivi: 4 per una parola dell'
 - `10.3390/molecules26102837`
 - `10.3390/molecules31010179`
 - `10.3390/foods12050972`
+
+## Chiusura (15/12/2026)
+
+Eseguiti sul commit della raccolta Europe PMC, tutti con exit 0:
+
+- `collect build` e `collect report` rieseguiti da zero: nessuna modifica rispetto al commit (FATTO).
+- `uv run pytest`: 473 test passati (FATTO).
+- `python -m oenocorpus.validate .`: exit 0 (FATTO).
+- `scripts/guard.sh` su storia intera, gitleaks compreso: pulito, 104 file (FATTO).
+- Nessun file del corpus sopra 50 MB (FATTO).
+- Dimensioni: `corpus` 70 MB, `.git` 111 MB (FATTO).
+- Censimento non toccato: `git diff --stat eb3cf7e -- docs/census.md docs/census-data.json` vuoto (FATTO).
+- "Non ancora tentati" a 0 per ogni fonte; nessuna sezione "Incoerenze" nel rapporto (FATTO).
+
+Task 22 (canale OAI-PMH con testo JATS) non eseguito: nessuna rivista ha mostrato un endpoint OAI-PMH con il testo completo; per Fermentation e Beverages la verifica R1 non è stata fatta (NON VERIFICATO, già dichiarato nelle loro sezioni).
+
+Restano da rivedere da un revisore separato due correzioni fatte durante la raccolta: licenza JATS vuota (a035648) e titoli dai metadati dell'elenco (8da850f).
+

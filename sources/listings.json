@@ -16,5 +16,10 @@
   "query": "issn:2306-5710",
   "retrieved": "2026-12-13",
   "listed": 1099
+ },
+ "europepmc-oa-enology": {
+  "query": "(TITLE_ABS:(winemaking OR oenology OR enology OR \"wine fermentation\" OR \"grape must\" OR \"malolactic fermentation\" OR \"wine yeast\" OR \"wine stabilization\" OR \"wine fining\")) AND OPEN_ACCESS:y",
+  "retrieved": "2026-12-13",
+  "listed": 1440
  }
 }

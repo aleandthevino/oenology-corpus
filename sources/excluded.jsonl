@@ -4934,3 +4934,12 @@
 {"source_id": "10.3390/beverages9040099", "collection": "mdpi-beverages", "code": "relevance", "reason": "nessun termine di enologia in titolo o abstract", "matched": []}
 {"source_id": "10.3390/beverages9040100", "collection": "mdpi-beverages", "code": "relevance", "reason": "nessun termine di enologia in titolo o abstract", "matched": []}
 {"source_id": "10.3390/beverages9040101", "collection": "mdpi-beverages", "code": "relevance", "reason": "nessun termine di enologia in titolo o abstract", "matched": []}
+{"source_id": "10.1101/2024.05.31.596785", "collection": "europepmc-oa-enology", "code": "preprint", "reason": "preprint: c'è o ci sarà la versione pubblicata", "matched": []}
+{"source_id": "10.1101/2025.05.08.652874", "collection": "europepmc-oa-enology", "code": "preprint", "reason": "preprint: c'è o ci sarà la versione pubblicata", "matched": []}
+{"source_id": "10.1101/2025.08.18.670824", "collection": "europepmc-oa-enology", "code": "preprint", "reason": "preprint: c'è o ci sarà la versione pubblicata", "matched": []}
+{"source_id": "10.1111/1751-7915.70402", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}
+{"source_id": "10.1186/1475-2859-11-31", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}
+{"source_id": "10.1371/journal.pone.0160794", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}
+{"source_id": "10.3389/fchem.2023.1176163", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}
+{"source_id": "10.3389/fmicb.2017.01065", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}
+{"source_id": "10.3389/fmicb.2018.02650", "collection": "europepmc-oa-enology", "code": "notice", "reason": "avviso editoriale (correzione, ritrattazione o simili)", "matched": []}

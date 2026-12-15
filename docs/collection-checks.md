@@ -188,3 +188,55 @@ Dieci esclusi (`sample mdpi-beverages --n 10 --status excluded`), giudicati dal 
 Dodici ammessi estratti a caso dal registro, giudicati dal titolo: 10 su 12 parlano di vino d'uva; 2 no (mosto di platano, bevande tradizionali nigeriane). Sotto la soglia di R4: il filtro passa.
 
 Conferma del motivo "nessun canale" contro le pagine vere (regola R3): NON VERIFICATO in questa esecuzione.
+
+## Europe PMC
+
+### Prova su 5 documenti (13/12/2026)
+
+Esito A: 5 documenti su 5 `ok`, licenza CC BY 4.0 dichiarata sia dall'API sia dal JATS. Dettaglio in `docs/probes/europepmc-oa-enology.json`.
+
+### Raccolta intera (13-15/12/2026)
+
+- Elenco: 1.440 voci. Nel registro 1.431; 9 escluse (6 avvisi editoriali, 3 preprint).
+- Il primo giro ha avuto 318 fallimenti per caduta del DNS del computer e una sospensione della macchina; i giri di ripresa del 14 e del 15 dicembre li hanno recuperati tutti. Stato finale: 1.286 testi scaricati, 145 non scaricati perché l'API dichiara una licenza NC o ND, 0 falliti.
+- Nel corpus: 1.219 documenti (CC BY 4.0: 1.196; CC BY 3.0: 22; CC0: 1). 8.354.675 parole. 53.6 MB.
+- Fuori dal corpus per licenza: 203 (98 CC BY-NC-ND, 48 CC BY-NC, 57 senza licenza leggibile nel documento). Senza corpo: 4.
+- Duplicati con le altre fonti: 0, perché le fonti MDPI non hanno testi nel corpus e OENO One non è in Europe PMC.
+
+### Discordanze di licenza
+
+51, tutte dello stesso tipo: l'API dichiara CC BY 4.0, il documento non dichiara una licenza leggibile. Regola applicata: prevale il documento, quindi i 51 restano fuori dal corpus.
+
+### Controllo a campione: licenza e testo (15/12/2026)
+
+`sample europepmc-oa-enology --n 5`. Per ognuno, pagina dell'editore aperta da `https://doi.org/<doi>`; licenza e primo paragrafo confrontati con il registro e con il corpus.
+
+| Documento | Licenza sulla pagina | Primo paragrafo | Esito |
+|---|---|---|---|
+| 10.3390/antiox15111436 | CC BY 4.0 | coincide | FATTO |
+| 10.3390/foods10112815 | CC BY 4.0 | coincide | FATTO |
+| 10.3390/foods10010013 | CC BY 4.0 | coincide | FATTO |
+| 10.17113/ftb.60.01.22.7080 | CC BY 4.0 | coincide | FATTO |
+| 10.1128/spectrum.00901-22 | pagina dell'editore 403 | coincide con il testo di Europe PMC (PMC9603993, CC BY 4.0) | FATTO su Europe PMC, NON VERIFICATO sul sito dell'editore |
+
+Le pagine MDPI contengono anche un link a by/3.0 estraneo all'articolo; la dichiarazione di licenza dell'articolo è by/4.0.
+
+### Pertinenza (15/12/2026)
+
+Questa fonte non ha un filtro locale: entra tutto ciò che la ricerca di Europe PMC restituisce. Conteggio sui titoli dei 1.219 documenti nel corpus:
+
+- 822 hanno nel titolo vino o enologia (wine, winemaking, vinification, oenolog-, enolog-, grape must, malolactic);
+- 292 hanno solo lievito, fermentazione o uva;
+- 105 non hanno nessuno di questi termini.
+
+Il conteggio è sui titoli, non è un giudizio di pertinenza. Due dei 5 documenti del campione non sono di enologia (uno di cardiologia, uno su rimedi erboristici): la ricerca li prende perché citano il vino nell'abstract. INFERENZA: una parte dei 397 documenti senza vino nel titolo è rumore; quanti, non è misurato.
+
+### Documenti tolti per la guardia di pubblicazione (15/12/2026)
+
+La guardia ha bloccato 5 documenti, tutti falsi positivi: 4 per una parola dell'elenco locale riservato contenuta dentro un'altra parola del testo, 1 perché gitleaks legge un nome chimico come possibile chiave. Come per OENO One, nessuna eccezione aggiunta e guardia non toccata: i 5 documenti sono tolti con `sources/dropped.json`, in attesa di decisione.
+
+- `10.3390/microorganisms13091972`
+- `10.3390/molecules27196409`
+- `10.3390/molecules26102837`
+- `10.3390/molecules31010179`
+- `10.3390/foods12050972`

@@ -1,0 +1,137 @@
+{
+  "collection": "europepmc-oa-enology",
+  "date": "2026-12-13",
+  "seed": 20261212,
+  "n": 5,
+  "listed": 1440,
+  "documents": [
+    {
+      "source_id": "10.3389/fmicb.2016.00215",
+      "doi": "10.3389/fmicb.2016.00215",
+      "pmcid": "PMC4764737",
+      "status": "ok",
+      "channel": "europepmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4764737/fullTextXML",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4764737/fullTextXML",
+          "outcome": "200"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "JATS da europepmc (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4764737/fullTextXML): This is an open-access article distributed under the terms of the Creative Commons Attribution License (CC BY). The use, distribution or reproduction in other forums is permitted, provided the original author(s) or licensor are credited and that the original publication in this journal is cited, in accordance with accepted academic practice. No use, distribution or reproduction is permitted which does not comply with these terms.",
+      "has_body": true,
+      "sections": 27,
+      "words": 6857
+    },
+    {
+      "source_id": "10.3389/fmicb.2019.01115",
+      "doi": "10.3389/fmicb.2019.01115",
+      "pmcid": "PMC6538801",
+      "status": "ok",
+      "channel": "europepmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6538801/fullTextXML",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6538801/fullTextXML",
+          "outcome": "200"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "JATS da europepmc (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6538801/fullTextXML): This is an open-access article distributed under the terms of the Creative Commons Attribution License (CC BY). The use, distribution or reproduction in other forums is permitted, provided the original author(s) and the copyright owner(s) are credited and that the original publication in this journal is cited, in accordance with accepted academic practice. No use, distribution or reproduction is permitted which does not comply with these terms.",
+      "has_body": true,
+      "sections": 13,
+      "words": 5250
+    },
+    {
+      "source_id": "10.3389/fmicb.2017.00995",
+      "doi": "10.3389/fmicb.2017.00995",
+      "pmcid": "PMC5462979",
+      "status": "ok",
+      "channel": "europepmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5462979/fullTextXML",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5462979/fullTextXML",
+          "outcome": "200"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "JATS da europepmc (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5462979/fullTextXML): This is an open-access article distributed under the terms of the Creative Commons Attribution License (CC BY). The use, distribution or reproduction in other forums is permitted, provided the original author(s) or licensor are credited and that the original publication in this journal is cited, in accordance with accepted academic practice. No use, distribution or reproduction is permitted which does not comply with these terms.",
+      "has_body": true,
+      "sections": 22,
+      "words": 5136
+    },
+    {
+      "source_id": "10.1038/s41598-025-32560-3",
+      "doi": "10.1038/s41598-025-32560-3",
+      "pmcid": "PMC12824151",
+      "status": "ok",
+      "channel": "europepmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12824151/fullTextXML",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12824151/fullTextXML",
+          "outcome": "200"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "JATS da europepmc (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12824151/fullTextXML): https://creativecommons.org/licenses/by/4.0/",
+      "has_body": true,
+      "sections": 17,
+      "words": 4481
+    },
+    {
+      "source_id": "10.1128/mra.00582-20",
+      "doi": "10.1128/mra.00582-20",
+      "pmcid": "PMC7516139",
+      "status": "ok",
+      "channel": "europepmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7516139/fullTextXML",
+      "note": "",
+      "attempts": [
+        {
+          "channel": "europepmc",
+          "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7516139/fullTextXML",
+          "outcome": "200"
+        }
+      ],
+      "page_url": null,
+      "page_note": null,
+      "api_license": "CC-BY-4.0",
+      "document_license": "CC-BY-4.0",
+      "license_chosen": "CC-BY-4.0",
+      "license_evidence": "JATS da europepmc (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7516139/fullTextXML): https://creativecommons.org/licenses/by/4.0/",
+      "has_body": true,
+      "sections": 4,
+      "words": 661
+    }
+  ],
+  "summary": {
+    "ok": 5
+  }
+}
